@@ -92,20 +92,6 @@ dialog::backdrop { background: rgba(59, 38, 34, .28); }
 .under { display: grid; place-items: center; min-height: 64px; }
 .count { font: 700 23px/1.2 'Baloo 2', sans-serif; }
 
-.trios { gap: 7px; }
-.trio-card { display: grid; place-items: center; padding: 3px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; }
-.trio-card svg { display: block; width: 100%; height: 100%; }
-.trio-card.picked { background: #ffeaa8; box-shadow: 0 0 0 3px var(--ink); }
-.trio-card.glow { background: #ffe14d; }
-.trio-card.found { background: var(--leaf-pale); }
-.trio-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.trio-foot .small { flex: none; font-size: 17px; padding: 4px 10px; }
-.found-trios { display: flex; flex-wrap: wrap; }
-.found-trios .nut { width: 32px; height: 33px; }
-.lesson { flex: 1; display: grid; align-content: safe center; gap: 10px; overflow-y: auto; font-size: 20px; line-height: 1.3; }
-.example { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-.example .trio-card { height: 76px; }
-
 /* ---------- games being tried out ---------- */
 .scene { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; overflow-y: auto; text-align: center; font-size: 21px; padding: 4px 4px 8px; }
 .scene img { flex: 0 1 170px; min-height: 90px; max-width: 100%; object-fit: contain; }
@@ -232,6 +218,6 @@ dialog::backdrop { background: rgba(59, 38, 34, .28); }
 .arrow { pointer-events: none; }
 
 @media (min-width: 760px) { #panel { left: 24px; bottom: 24px; transform: none; } .key { height: 58px; } }
-@media (max-height: 640px) { .dish svg { height: 27px; } .dish { font-size: 14px; } .scene { font-size: 19px; gap: 9px; } .who { font-size: 17px; border-radius: 14px; } .lesson { font-size: 18px; gap: 6px; } .example .trio-card { height: 58px; } .found-trios .nut { width: 27px; height: 28px; } .body .big { min-height: 50px; } .keyboard { gap: 5px; } #puzzle, .body { gap: 6px; } #talk .face { width: 92px; height: 92px; margin-top: -64px; } #talk p { font-size: 20px; } #talk h2 { font-size: 25px; } .answers { margin-top: 8px; } .key { height: 45px; } .pad .key { height: 46px; } .under { min-height: 58px; } .clue { font-size: 18px; } }
+@media (max-height: 640px) { .dish svg { height: 27px; } .dish { font-size: 14px; } .scene { font-size: 19px; gap: 9px; } .who { font-size: 17px; border-radius: 14px; } .body .big { min-height: 50px; } .keyboard { gap: 5px; } #puzzle, .body { gap: 6px; } #talk .face { width: 92px; height: 92px; margin-top: -64px; } #talk p { font-size: 20px; } #talk h2 { font-size: 25px; } .answers { margin-top: 8px; } .key { height: 45px; } .pad .key { height: 46px; } .under { min-height: 58px; } .clue { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 .steps { margin: 0; padding-left: 1.4em; text-align: left; display: grid; gap: .6em; }

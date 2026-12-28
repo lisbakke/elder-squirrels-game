@@ -16,8 +16,8 @@ export function score(guess, word) {
 }
 
 export default {
-  id: 'secretword', title: 'Secret word', art: 'books', host: 'walnut', slot: 'words',
-  task: "Guess Walnut's secret word",
+  id: 'secretword', title: 'Secret word', art: 'books', host: 'bramble', slot: 'words',
+  task: "Guess Bramble's secret word",
   intro: 'I am thinking of a word. Guess as many times as you like, and the colors will guide you.',
   about: 'Guess the word, with colors to guide you',
 

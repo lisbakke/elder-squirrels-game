@@ -28,7 +28,7 @@ if ((data.tuned ?? 1) < 2) {
   data.tuned = 2;
 }
 
-delete data.progress['free:jigsaw']; // a game that is no longer here
+for (const id of ['jigsaw', 'trios']) delete data.progress[`free:${id}`]; // games that are no longer here
 
 export const store = data;
 

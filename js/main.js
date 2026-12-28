@@ -5,7 +5,6 @@ import { store, save, levelFor, recordResult, tooEasy, keepProgress, dropOldProg
 import { sfx, wake, speak, hush, canSpeak } from './sound.js';
 import acorns from './puzzles/acorns.js';
 import pairs from './puzzles/pairs.js';
-import trios from './puzzles/trios.js';
 import crossword from './puzzles/crossword.js';
 import secretword from './puzzles/secretword.js';
 import blossom from './puzzles/blossom.js';
@@ -20,9 +19,9 @@ import names from './trials/names.js';
 import remember from './trials/remember.js';
 
 const $ = (id) => document.getElementById(id);
-const PLAN = { memory: [acorns, pairs], attention: [trios, cats], words: [crossword, sudoku, secretword, blossom] };
+const PLAN = { memory: [acorns, pairs], attention: [cats], words: [crossword, sudoku, secretword, blossom] };
 const SLOTS = Object.keys(PLAN);
-const SHELF = [crossword, sudoku, secretword, blossom, trios, cats, acorns, pairs];
+const SHELF = [crossword, sudoku, secretword, blossom, cats, acorns, pairs];
 const TRIALS = [names, remember, heist, cafe, gossip, map, blind]; // being tried out, not in the daily plan
 const FACE = { hazel: 'Hazel', yuzu: 'Yuzu', walnut: 'Walnut', biscuit: 'Biscuit', maple: 'Maple', bramble: 'Bramble', mochi: 'Mochi', clover: 'Clover', dumpling: 'Dumpling', luna: 'Luna', truffle: 'Truffle', scout: 'Scout', sage: 'Sage' };
 // Everybody in the village has something to play, at any time and in any order.
@@ -31,7 +30,6 @@ for (const g of [...SHELF, ...TRIALS]) (GAMES[g.host] ??= []).push(g);
 GAMES.gravy = GAMES.biscuit;
 const CHATTER = {
   hazel: 'It is lovely to see you, dear. What shall we do?',
-  walnut: 'Ah, a fellow reader! Which one shall we do together?',
 };
 
 let today = dayNumber(), world, art, active = null;
