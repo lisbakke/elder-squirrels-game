@@ -11,6 +11,7 @@ const ASK = [3, 4, 5];
 
 export default {
   id: 'gossip', title: 'Village gossip', art: 'clover', host: 'clover', slot: 'trial',
+  task: "Meet the newcomers with Clover",
   intro: 'So many newcomers, and I hear all the news from the hot spring. Shall I introduce you?',
   about: 'Meet newcomers and remember who is who',
 

@@ -11,6 +11,7 @@ const letters = (text) => text.replace(/[\p{L}\p{N}]+/gu, (w) => (w.length < 4 ?
 
 export default {
   id: 'remember', title: 'What did I do?', art: 'sage', host: 'sage', slot: null,
+  task: "Tell Sage about your day",
   intro: 'We tortoises never forget. Tell me what you did today, and in a week I will ask you about it.',
   about: 'Write down your day, and recall it next week',
 
@@ -63,6 +64,7 @@ export default {
           const kept = await write(text.value.trim(), more.value.trim());
           if (!text.isConnected) return;
           ctx.sfx.good();
+          if (kept) ctx.count();
           home(kept ? `Saved! I will ask you about it on ${dateOf(dayNumber() + 7)}.` : 'I could not save that. This browser is not letting the game keep anything.');
         } }, 'Save it'), el('button.small', { type: 'button', onclick: () => home() }, 'Go back')));
     };
@@ -114,6 +116,7 @@ export default {
           if (!pretend) settle(target, remembered);
           if (remembered) ctx.sfx.good();
           if (remembered) return ctx.done('You remembered!');
+          ctx.count();
           home('No matter. I will ask you about that one again soon.');
         };
         ctx.goal(right ? 'Yes! That is what you wrote about.' : right === null ? 'Here is what you wrote. Is it what you had in mind?' : 'Here is what you wrote that day.');

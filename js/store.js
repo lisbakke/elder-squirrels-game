@@ -7,12 +7,12 @@ const KEY = 'elder-squirrels:v1';
 const START = 3;
 
 const fresh = () => ({
-  days: {},      // day number -> list of finished daily slots
+  days: {},      // day number -> games that counted that day (see daily.js)
   levels: {},    // game id -> difficulty, 0 to 6
   progress: {},  // unfinished puzzles, so leaving never loses anything
-  flowers: 0,    // one patch per finished daily puzzle
+  flowers: 0,    // one patch per game that counted
   landmarks: 0,  // one new sight per finished day
-  freePlays: 0,
+  freePlays: 0,  // games started, ever
   settings: { sound: true, challenge: 0 },
 });
 
@@ -57,10 +57,4 @@ export function tooEasy(id) {
 export function keepProgress(key, state) {
   data.progress[key] = state;
   save();
-}
-
-export function dropOldProgress(day) {
-  for (const key of Object.keys(data.progress)) {
-    if (/^\d+:/.test(key) && parseInt(key, 10) < day) delete data.progress[key];
-  }
 }

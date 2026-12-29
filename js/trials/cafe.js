@@ -62,6 +62,7 @@ export function service(r, seats, twists) {
 
 export default {
   id: 'cafe', title: 'Hot Springs Café', art: 'mochi', host: 'mochi', slot: 'trial',
+  task: "Wait on Mochi's café tables",
   intro: 'I run the café by the hot spring, and I am too comfortable to get up. Would you wait on the tables for me?',
   about: 'Take the orders, then serve everyone from memory',
 

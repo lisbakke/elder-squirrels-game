@@ -8,6 +8,7 @@ const PLANS = [[4, 2, 2, 8], [4, 2, 2, 11], [6, 3, 2, 14], [6, 3, 2, 20], [6, 3,
 
 export default {
   id: 'blind', title: 'Blind sudoku', art: 'truffle', host: 'truffle', slot: 'trial',
+  task: "Do Truffle's hidden sudoku",
   intro: 'It is dark where I dig, so I do my sudoku from memory. Would you like to try it my way?',
   about: 'Sudoku where your numbers hide under acorns',
 

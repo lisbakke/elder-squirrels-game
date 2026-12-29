@@ -1,7 +1,7 @@
 {
   "name": "Elder Squirrels",
   "short_name": "Squirrels",
-  "description": "A cozy village of squirrels, capybaras and sleepy tomcats, with three little puzzles a day.",
+  "description": "A cozy village of squirrels, capybaras and sleepy tomcats, with three little games a day.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

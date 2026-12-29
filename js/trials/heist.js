@@ -40,6 +40,7 @@ export function say(s) {
 
 export default {
   id: 'heist', title: 'Great Acorn Heist', art: 'dumpling', host: 'dumpling', slot: 'trial',
+  task: "Help Dumpling catch the fibber",
   intro: 'Psst. Somebody has been naughty, and I saw everyone from my roof. Will you help me find out who did it?',
   about: 'Hear each story once, then catch the fibber',
 

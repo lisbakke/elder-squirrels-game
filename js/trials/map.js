@@ -24,6 +24,7 @@ export function trail(r, cols, rows, steps) {
 
 export default {
   id: 'map', title: 'Vanishing map', art: 'scout', host: 'scout', slot: 'trial',
+  task: "Follow Scout's vanishing map",
   intro: 'I am off exploring, and I drew a map in disappearing ink. Can you remember the way?',
   about: 'Study a winding path, then walk it from memory',
 

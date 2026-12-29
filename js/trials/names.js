@@ -11,6 +11,7 @@ const outline = (name, share) => name.split(' ').map((w) => [...w].map((c, i) =>
 
 export default {
   id: 'names', title: 'Who and where', art: 'luna', host: 'luna', slot: 'trial',
+  task: "Name the famous with Luna",
   intro: 'Whoo is it? And where? I have clues about famous people and places. Can you name them?',
   about: 'Name famous people and places from clues',
 
