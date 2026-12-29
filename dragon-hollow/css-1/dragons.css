@@ -1,0 +1,69 @@
+/* Dragon Hollow's own colors and boards, on top of the shared style.css. */
+:root { --ink: #35264d; --paper: #fffaf0; --sun: #ffb93b; --leaf: #1f8265; --leaf-pale: #c9efd9; --sky: #dcd3fb; --amber: #ffab8a; }
+body { background: #c3b8f2; }
+#loading { background: #c3b8f2; }
+#puzzle { background: #cbbff5; }
+.label.tiny { font-size: 15px; padding: 0 9px; border-radius: 11px; }
+.big, .small { text-wrap: balance; }
+
+.flame { display: inline-block; width: 30px; height: 36px; background: #d9cfe0; clip-path: path('M15 1C17 9 27 13 27 23A12 12 0 0 1 3 23C3 17 7 15 8 10C11 12 12 14 12 16C15 12 16 7 15 1Z'); }
+.flame.lit { background: radial-gradient(circle at 50% 78%, #ffe25e 0 22%, #ff9a2e 46%, #e8483f 72%); }
+#warm { display: flex; flex: none; gap: 2px; }
+.pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.pair.even { grid-template-columns: 1fr 1fr; }
+.three { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 9px; }
+.body .big { min-height: 54px; }
+
+.trail-board { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); width: min(100cqw, calc(100cqh * .75), 480px); aspect-ratio: 6 / 8; border: var(--line); border-radius: 22px; background: var(--paper); touch-action: none; cursor: pointer; container-type: inline-size; }
+.strings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.strings polyline { fill: none; stroke-width: .2; stroke-linecap: round; stroke-linejoin: round; }
+.strings .got { stroke: #8fd8d6; } .strings .gold { stroke: #ffc93d; } .strings .on { stroke: #b9a4f2; }
+.strings .clue { stroke: #e8563f; stroke-width: .07; stroke-dasharray: .02 .15; }
+.gem { position: relative; place-self: center; display: grid; place-items: center; width: 78%; aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; font-weight: 700; font-size: 8cqw; line-height: 1; pointer-events: none; }
+.gem.got { background: #8fd8d6; } .gem.gold { background: #ffc93d; }
+.gem.hinted { border: 3px dashed #e8563f; }
+.gem.on { background: #b9a4f2; } .gem.last { border: 3px solid var(--ink); }
+.typing { min-height: 40px; font-size: 28px; }
+
+.sparks { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 30px; font-size: 17px; line-height: 1.2; }
+.sparks span { display: flex; gap: 5px; flex: none; }
+.spark, .lantern { width: 22px; height: 24px; border: 2px solid var(--ink); background: #fff; }
+.spark { border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; height: 26px; }
+.spark.lit { background: #ff8a3c; }
+.lantern { border-radius: 8px; } .lantern.lit { background: #ffd23d; box-shadow: 0 0 0 3px #ffefb0; }
+.lantern:not(.lit) { background: #8d84a0; }
+
+.treasures { flex: 1; min-height: 0; max-height: 560px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.treasure { container-type: inline-size; padding: 0; border: var(--line); border-radius: 15px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font-weight: 700; }
+.treasure span { font-size: min(24px, calc(130cqw / var(--n))); }
+.treasure.on { background: #6b4fc0; color: #fff; transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.hoard { grid-column: 1 / -1; display: grid; align-content: center; text-align: center; padding: 4px 8px; border: var(--line); border-radius: 15px; line-height: 1.2; font-size: 17px; }
+.hoard b { font: 700 21px/1.15 'Baloo 2', sans-serif; }
+.h0 { background: #ffd86b; } .h1 { background: #a5e3b8; } .h2 { background: #a9d5fb; } .h3 { background: #f3b4dc; }
+
+.newest .tile { animation: flip .45s ease-out backwards; animation-delay: calc(var(--i) * 90ms); }
+@keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
+
+.brood { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; margin-top: 12px; }
+.kid { display: grid; justify-items: center; padding: 6px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.2 'Baloo 2', sans-serif; text-align: center; overflow-wrap: anywhere; }
+.kid img { width: 76px; height: 76px; object-fit: contain; }
+.kid.egg { background: #fff; } .kid.egg img { width: 56px; height: 76px; }
+.coats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.coat { display: grid; justify-items: center; padding: 4px; border: 2px solid var(--ink); border-radius: 15px; background: #fff; }
+.coat img { width: 78px; height: 78px; object-fit: contain; }
+.coat.on { background: var(--sun); border-width: 3px; font-weight: 700; }
+.options.tall { display: grid; grid-template-columns: 1fr 1fr; }
+.options.tall .option { min-height: 56px; font-size: 17px; }
+.fine { font-size: 16px; margin-top: 6px; }
+#talk .face { padding: 6px; }
+#talk h3 { font-size: 20px; margin: 10px 0 7px; }
+#talk .answer { text-align: center; margin-top: 10px; }
+#sheet { width: min(calc(100vw - 24px), 560px); }
+
+@media (max-height: 640px) { .typing { min-height: 32px; font-size: 24px; } .sparks { min-height: 24px; font-size: 15px; } }
+/* On its side a phone is too short for the boards, so it asks to be turned. The puzzle waits. */
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+  .playing #puzzle::after { content: 'Turn your phone upright to play'; position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #cbbff5; font: 700 28px/1.2 'Baloo 2', sans-serif; }
+}
+.wide { width: 100%; margin-top: 16px; white-space: normal; }
+#talk .steps { font-size: 19px; line-height: 1.3; }
