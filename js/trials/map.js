@@ -77,7 +77,7 @@ export default {
       peek = false;
       if (c !== way[at + 1]) { ctx.slip(); ctx.sfx.soft(); ctx.say('Brambles! The path does not go that way.'); return draw(); }
       at++;
-      ctx.sfx.tap();
+      ctx.sfx.step();
       draw();
       if (at < way.length - 1) return;
       ctx.sfx.good();

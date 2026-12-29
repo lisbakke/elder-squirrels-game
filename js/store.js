@@ -13,7 +13,7 @@ const fresh = () => ({
   flowers: 0,    // one patch per game that counted
   landmarks: 0,  // one new sight per finished day
   freePlays: 0,  // games started, ever
-  settings: { sound: true, challenge: 0 },
+  settings: { sound: true, ambience: true, challenge: 0 },
 });
 
 let data = fresh();

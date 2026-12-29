@@ -69,6 +69,7 @@ export default {
 
     const hide = () => {
       looking = false;
+      ctx.sfx.rustle();
       const left = state.rounds[state.round].hidden.length - found.size;
       if (state.rounds[state.round].ordered) ctx.goal('Tap the leaves in order, starting from acorn number 1.');
       else ctx.goal(`Tap the leaves where you saw the ${left === 1 ? 'acorn' : 'acorns'}.`);

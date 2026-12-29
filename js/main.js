@@ -3,7 +3,7 @@ import { World } from './world.js';
 import { el, rng, dayNumber } from './util.js';
 import { store, save, levelFor, recordResult, tooEasy, keepProgress } from './store.js';
 import { GOAL, played, suggestion, count, nextTurn, progressKey } from './daily.js';
-import { sfx, wake, speak, hush, canSpeak } from './sound.js';
+import { sfx, wake, speak, hush, canSpeak, setPlaying, soundChanged, nearSpring } from './sound.js';
 import acorns from './puzzles/acorns.js';
 import pairs from './puzzles/pairs.js';
 import crossword from './puzzles/crossword.js';
@@ -68,6 +68,7 @@ function meet(game, who = game.host) {
   refresh();
   world.focusHost(who);
   world.people[who].hop = 1;
+  sfx.greet(who, world.people[who].group.userData.kind);
   const saved = progressOf(game);
   talk({
     face: who, name: world.people[who].name,
@@ -97,7 +98,7 @@ const ear = (words) => canSpeak && el('button.small.ear', { type: 'button', oncl
 function onPerson(who) {
   if (active) return;
   wake();
-  if (who.group.userData.kind === 'tomcat') sfx.purr(); else sfx.tap();
+  sfx.tap();
   const games = GAMES[who.id];
   $('panel').classList.add('walking');
   $('status').textContent = `Off to see ${who.name}...`;
@@ -109,6 +110,7 @@ function offer(who, games) {
   refresh();
   world.focusHost(who.id);
   who.hop = 1;
+  sfx.greet(who.id, who.group.userData.kind);
   talk({ face: who.id, name: who.name, text: CHATTER[who.id], no: 'Not now', choices: games.map((g) => pick(g, progressOf(g) ? 'Carry on where you left off' : g.about, () => play(g))) });
 }
 
@@ -180,6 +182,7 @@ function play(game) {
   );
   document.body.classList.add('playing');
   world.paused = true;
+  setPlaying(true);
   active = {};
   active = game.mount(ctx);
   $('puzzle').scrollTop = 0;
@@ -191,6 +194,7 @@ function leave() {
   $('puzzle').replaceChildren();
   document.body.classList.remove('playing');
   world.paused = false;
+  setPlaying(false);
   world.last = performance.now();
   refresh();
 }
@@ -232,7 +236,7 @@ function grow() {
     const step = steps.shift();
     if (!step) { world.focus(null); $('reveal').hidden = true; document.body.classList.remove('watching'); refresh(); return; }
     world.focus(step[0], steps.length ? 0.7 : 0.85);
-    sfx.good();
+    sfx.bloom();
     $('reveal').hidden = false;
     $('reveal').replaceChildren(el('p', {}, step[1]), el('button.big', { type: 'button', onclick: show }, 'Lovely!'));
   };
@@ -253,7 +257,7 @@ function openSettings() {
   const set = store.settings;
   sheet('Settings',
     el('h3', {}, 'Puzzles'), el('div.options', {}, [['Gentler', -1], ['Usual', 0], ['Trickier', 1]].map(([t, v]) => option(t, set.challenge === v, () => { set.challenge = v; }))),
-    el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound, () => { set.sound = true; wake(); sfx.good(); }), option('Off', !set.sound, () => { set.sound = false; })),
+    el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, () => { set.sound = set.ambience = true; soundChanged(); sfx.good(); }), option('No birdsong', set.sound && !set.ambience, () => { set.sound = true; set.ambience = false; soundChanged(); sfx.good(); }), option('Off', !set.sound, () => { set.sound = false; soundChanged(); })),
     el('h3', {}, 'How to play'),
     el('p', {}, 'Any three different games a day make the village grow, and you choose which. The big yellow button suggests one. You can also tap anywhere in the village to stroll around, or tap any villager to play with them, in any order and as often as you like. There is no clock, and nothing is lost if you stop or skip a day.'));
 }
@@ -293,6 +297,7 @@ async function start() {
   makeLabels();
   world.onFrame();
   world.onPerson = onPerson;
+  world.onStep = (snow, toSpring) => { sfx.step(snow); nearSpring(toSpring); };
   world.onGround = (x, y) => {
     wake();
     if ($('panel').classList.contains('walking')) { $('panel').classList.remove('walking'); refresh(); }
@@ -300,8 +305,8 @@ async function start() {
     document.body.append(dot);
     setTimeout(() => dot.remove(), 700);
   };
-  $('shelf').onclick = () => { wake(); openShelf(); };
-  $('settings').onclick = () => { wake(); openSettings(); };
+  $('shelf').onclick = () => { wake(); sfx.tap(); openShelf(); };
+  $('settings').onclick = () => { wake(); sfx.tap(); openSettings(); };
   $('talk').addEventListener('cancel', () => { hush(); world.focus(null); document.body.classList.remove('watching'); });
   refresh();
   await document.fonts?.ready;

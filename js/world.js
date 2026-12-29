@@ -492,6 +492,10 @@ export class World {
         if (!this.path.length) { const f = this.arrive; this.arrive = null; f?.(); }
       } else { me.x += (dx / d) * go; me.z += (dz / d) * go; }
     } else if (this.facing) this.turn(this.player, Math.atan2(this.facing.x - me.x, this.facing.z - me.z), dt * 7);
+    // A footfall each time the hop comes down.
+    const stride = Math.floor((t * 10) / Math.PI);
+    if (moving && stride !== this.stride) this.onStep?.(this.palette === SEASONS.winter, Math.hypot(me.x - 7.8, me.z + 7.2));
+    this.stride = stride;
     me.y = moving && !calm ? Math.abs(Math.sin(t * 10)) * 0.16 : me.y * 0.8;
     this.player.userData.tail.rotation.x = Math.sin(t * (moving ? 10 : 2)) * 0.09;
     this.player.userData.eye.scale.y = t % 4.1 < 0.12 ? 0.1 : 1;

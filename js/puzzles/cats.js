@@ -103,7 +103,7 @@ export default {
         if (Math.abs(drag.by) < 0.08) by = back && !on ? -back : on && !back ? on : 0;
         g.classList.remove('held');
         drag = null;
-        if (by) { state.pieces = moved(state.pieces, k, by); state.moves++; arrow.replaceChildren(); ctx.sfx.tap(); ctx.save(); }
+        if (by) { state.pieces = moved(state.pieces, k, by); state.moves++; arrow.replaceChildren(); ctx.sfx.mrrp(); ctx.save(); }
         else if (!back && !on) ctx.say('No room to slide there yet. Try another cat first.');
         else if (back && on) ctx.say('Drag this one whichever way you like.');
         draw();

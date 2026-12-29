@@ -1,0 +1,8 @@
+All recordings in this folder are CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Taken from the npm package game-sound-effects 0.2.6, then filtered, trimmed and leveled.
+
+knock, grass, snow            Kenney, "Impact Sounds" (https://kenney.nl)
+leaves, bird, crickets, bubbles   OpenGameArt contributors (https://opengameart.org)
+owl                           Freesound contributor, through the FSD50K dataset
+
+The squirrels, cats and other animal voices are not recordings. js/voices.js makes them as the game runs.
