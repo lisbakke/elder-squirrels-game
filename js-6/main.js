@@ -1,9 +1,12 @@
 // Ties the village, the daily goal and the puzzles together.
 import { World } from './world.js';
-import { el, rng, dayNumber } from './util.js';
+import { el, rng, dayNumber, clamp } from './util.js';
 import { store, save, levelFor, recordResult, tooEasy, keepProgress } from './store.js';
-import { GOAL, played, suggestion, count, nextTurn, progressKey } from './daily.js';
+import { GOAL, played, suggestion, count, nextTurn, progressKey, sageCalls } from './daily.js';
 import { sfx, wake, speak, hush, canSpeak, setPlaying, soundChanged, nearSpring } from './sound.js';
+import { keepUpToDate, versionLabel } from './update.js';
+import { copied } from './keepsafe.js';
+import { diary } from './diary.js';
 import acorns from './puzzles/acorns.js';
 import pairs from './puzzles/pairs.js';
 import crossword from './puzzles/crossword.js';
@@ -33,6 +36,7 @@ const CHATTER = {
 };
 
 let world, art, active = null;
+let calling = false, notNow = false, nextCall = 0, room = null; // Sage's evening call
 
 const progressOf = (game) => store.progress[progressKey(store, game.id)];
 
@@ -45,14 +49,52 @@ function greeting(hour = new Date().getHours()) {
 function refresh() {
   $('hello').textContent = greeting();
   $('date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const done = played(store, dayNumber()).length, next = BY_ID[suggestion(store, dayNumber())];
+  calling = sageCalls(diary.entries);
+  const sageFirst = calling && !notNow;
+  const done = played(store, dayNumber()).length, next = sageFirst ? remember : BY_ID[suggestion(store, dayNumber())];
   $('acorns').replaceChildren(...Array.from({ length: GOAL }, (_, i) => el(`span.nut${i < done ? '.got' : ''}`, {}, el('img', { src: art.goldAcorn, alt: '' }))));
   $('acorns').setAttribute('aria-label', `${done} of ${GOAL} games done today`);
-  $('status').textContent = next ? (done ? `${done} of ${GOAL} done today. Next, if you like:` : 'Play any three games, or start here:') : 'All done for today. Well played!';
+  $('status').textContent = sageFirst ? 'Sage would love to hear about your day.' : next ? (done ? `${done} of ${GOAL} done today. Next, if you like:` : 'Play any three games, or start here:') : 'All done for today. Well played!';
   $('next').textContent = next ? next.task : 'Pick a game';
   $('next').onclick = () => { wake(); sfx.tap(); if (next) go(next); else openShelf(); };
   $('shelf').hidden = !next;
-  for (const [id, label] of Object.entries(world.labels)) label.classList.toggle('calling', id === next?.host);
+  for (const [id, label] of Object.entries(world.labels)) label.classList.toggle('calling', id === next?.host || (calling && id === 'sage'));
+  measure();
+}
+
+// ---------- Sage's evening call ----------
+
+// The part of the screen between the greeting and the panel, where Sage's words may go.
+function measure() {
+  room = { top: $('version').getBoundingClientRect().bottom + 10, bottom: $('panel').getBoundingClientRect().top - 12, w: $('call').offsetWidth, h: $('call').offsetHeight };
+}
+
+// Once a second: is it evening yet, and is it time to call again? Never during a game or a conversation.
+function listenForSage() {
+  if (document.hidden || busy()) return;
+  if (sageCalls(diary.entries) !== calling) refresh();
+  measure();
+  if (!calling || notNow || performance.now() < nextCall) return;
+  nextCall = performance.now() + 40000;
+  world.people.sage.hop = 1;
+  sfx.yoohoo();
+}
+
+// The words float over Sage, or wait at the edge of the screen on Sage's side, with an arrow.
+function placeCall() {
+  const show = calling && !busy();
+  $('call').classList.toggle('show', show);
+  if (!show || !room) return;
+  const g = world.people.sage.group, p = g.position.clone();
+  p.y += g.userData.height + 0.35;
+  const behind = p.z > world.camera.position.z - 1;
+  const s = behind ? { x: world.w / 2 + (p.x - world.camera.position.x) * 40, y: world.h * 2 } : world.screenOf(p);
+  const want = { x: s.x, y: s.y - 44 - room.h / 2 };
+  const x = clamp(want.x, room.w / 2 + 10, world.w - room.w / 2 - 10), y = clamp(want.y, room.top + room.h / 2, room.bottom - room.h / 2);
+  $('call').style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+  const away = s.x < 0 || s.x > world.w || s.y < room.top || s.y > room.bottom;
+  $('call').classList.toggle('away', away);
+  if (away) $('call-way').style.transform = `rotate(${Math.atan2(s.y - y, s.x - x)}rad)`;
 }
 
 // Walk over to whoever has the puzzle, then have a word.
@@ -74,7 +116,7 @@ function meet(game, who = game.host) {
     face: who, name: world.people[who].name,
     text: saved ? 'There you are! We were part way through this one. Shall we carry on?' : game.intro,
     yes: saved ? 'Carry on' : 'Yes, let\'s play', no: 'Not now',
-    then: () => play(game),
+    then: () => play(game), other: () => { notNow = game === remember; refresh(); },
   });
 }
 
@@ -131,6 +173,7 @@ function makeLabels() {
       label.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
       label.classList.toggle('hidden', !s.shown || quiet);
     }
+    placeCall();
   };
 }
 
@@ -177,7 +220,7 @@ function play(game) {
   // A message sits over the instructions, never over the keys, and goes at the next tap.
   $('puzzle').onpointerdown = () => note.classList.remove('show');
   $('puzzle').replaceChildren(
-    el('header', {}, el('button.small', { type: 'button', onclick: () => { if (won && !over) finish(game, won); else leave(); } }, 'Village'), el('div.what', {}, el('h1', {}, game.title), progress), hint),
+    el('header', {}, el('button.small', { type: 'button', onclick: () => { if (won && !over) finish(game, won); else leave(game === remember); } }, 'Village'), el('div.what', {}, el('h1', {}, game.title), progress), hint),
     el('div.asks', {}, goal, ear(() => goal.textContent)), note, body,
   );
   document.body.classList.add('playing');
@@ -188,7 +231,9 @@ function play(game) {
   $('puzzle').scrollTop = 0;
 }
 
-function leave() {
+// `later`: walked away from Sage without writing. The button moves on, until the next game or visit.
+function leave(later = false) {
+  notNow = later;
   hush();
   active = null;
   $('puzzle').replaceChildren();
@@ -259,7 +304,8 @@ function openSettings() {
     el('h3', {}, 'Puzzles'), el('div.options', {}, [['Gentler', -1], ['Usual', 0], ['Trickier', 1]].map(([t, v]) => option(t, set.challenge === v, () => { set.challenge = v; }))),
     el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, () => { set.sound = set.ambience = true; soundChanged(); sfx.good(); }), option('No birdsong', set.sound && !set.ambience, () => { set.sound = true; set.ambience = false; soundChanged(); sfx.good(); }), option('Off', !set.sound, () => { set.sound = false; soundChanged(); })),
     el('h3', {}, 'How to play'),
-    el('p', {}, 'Any three different games a day make the village grow, and you choose which. The big yellow button suggests one. You can also tap anywhere in the village to stroll around, or tap any villager to play with them, in any order and as often as you like. There is no clock, and nothing is lost if you stop or skip a day.'));
+    el('p', {}, 'Any three different games a day make the village grow, and you choose which. The big yellow button suggests one. You can also tap anywhere in the village to stroll around, or tap any villager to play with them, in any order and as often as you like. There is no clock, and nothing is lost if you stop or skip a day. From five in the evening, Sage calls until you have written about your day.'),
+    el('p.version', {}, versionLabel));
 }
 
 function sheet(title, ...content) {
@@ -277,12 +323,15 @@ addEventListener('keydown', (e) => {
   if (/^([A-Z0-9]|ERASE|ENTER)$/.test(k)) { e.preventDefault(); active.key(k); }
 });
 
+// In a game, in a conversation, or on the way to one.
+const busy = () => active || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hush(); return; }
   if (world) world.last = performance.now();
+  notNow = false;
   // It may be a new day.
-  const busy = active || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
-  if (art && !busy) refresh();
+  if (art && !busy()) refresh();
 });
 
 async function start() {
@@ -294,6 +343,7 @@ async function start() {
     $('loading').replaceChildren(el('p', {}, 'The village could not be drawn here. Please try opening it in an up-to-date Safari or Chrome.'));
     return;
   }
+  $('version').textContent = versionLabel;
   makeLabels();
   world.onFrame();
   world.onPerson = onPerson;
@@ -305,6 +355,10 @@ async function start() {
     document.body.append(dot);
     setTimeout(() => dot.remove(), 700);
   };
+  $('call-face').src = art.sage;
+  $('call').onclick = () => { wake(); sfx.tap(); go(remember); };
+  addEventListener('resize', measure);
+  setInterval(listenForSage, 1000);
   $('shelf').onclick = () => { wake(); sfx.tap(); openShelf(); };
   $('settings').onclick = () => { wake(); sfx.tap(); openSettings(); };
   $('talk').addEventListener('cancel', () => { hush(); world.focus(null); document.body.classList.remove('watching'); });
@@ -317,5 +371,6 @@ async function start() {
     save();
     talk({ face: 'hazel', name: 'Welcome to the village!', text: 'We Elder Squirrels buried our acorns all over, and we cannot quite remember where. Could you lend us a paw?', yes: 'I would love to' });
   }
+  keepUpToDate(() => !busy(), copied);
 }
 start();

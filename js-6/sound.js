@@ -106,6 +106,7 @@ export const sfx = {
     voice(V.chitter, 1.12, 0.86, { notes: 6, volume: 0.13 });
   },
   bloom: () => { take('leaves', { volume: 0.14 }); tune([659, 784, 988, 1175], 0.11, 0.14); },
+  yoohoo: () => { voice(V.hum, 0, 1.3); voice(V.hum, 0.6, 1.02); }, // Sage, calling from across the village
   greet: (id, kind) => {
     const p = PITCH[id] ?? 1;
     if (kind === 'owl') take('owl', { volume: 0.2 });
