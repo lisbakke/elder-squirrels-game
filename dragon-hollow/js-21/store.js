@@ -2,6 +2,7 @@
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
 import { raise, repace, PACE } from './growing.js';
 import { carryOver } from './eggs.js';
+import { countPerfects } from './places.js';
 import { freshStory } from './story.js';
 import { START } from './chess-logic.js';
 
@@ -19,9 +20,15 @@ const fresh = () => ({
   quests: {},     // Legendary egg -> { game id: perfect games so far }
   eggsTold: true, // has she heard about rare eggs and the cave?
   home: [],       // the dragons that live in the village, by `i`. The rest are in the cave
+  powers: {},     // full-grown dragon -> the day it last used its power (see powers.js)
+  powersTold: false, // has she heard about powers?
+  helper: null,   // the full-grown dragon she last took along to a game, by its `i`
   babies: [],     // { i, name, games, stage }, in hatching order (see growing.js)
   flowers: 0,
   caught: 0,      // fibbing dragons found out
+  perfects: {},   // game id -> perfect games ever, for the deeds that open the locked places
+  opened: [],     // the locked places that have opened, by id (see places.js)
+  placesTold: true, // has she heard that there are locked places?
   chess: { rating: START, solved: 0, seen: [], met: {} }, // how good she is getting, the puzzles she has had, and how often she met each idea
   story: freshStory(), // how much of the hollow's story she has heard (see story.js)
   settings: { sound: true, ambience: true },
@@ -39,6 +46,7 @@ if (saved && saved.pace !== PACE) store.babies = repace(store.babies);
 store.pace = PACE;
 if (saved && !saved.heat) carryOver(store, saved.warm?.length ?? 0);
 delete store.warm;
+if (saved && !saved.perfects) Object.assign(store, { perfects: countPerfects(saved.quests), placesTold: !saved.met });
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* play on without saving */ }
 }

@@ -1,7 +1,7 @@
 // Dragon Chess: five short puzzles. The other side has just moved; find the best answer.
 // Every one says why its answer works, and why another move does not (chess-why.js).
 // The puzzles are real moments from games on Lichess (see data/chess-puzzles.js).
-import { el } from './util.js';
+import { el, plural } from './util.js';
 import { puzzles } from './data/chess-puzzles.js';
 import { read, play, move, movesFrom, isMate, isWhite, inCheck, nameOf } from './chess-rules.js';
 import { ROUND, choose, rate, judge, isNew } from './chess-logic.js';
@@ -15,6 +15,12 @@ export default {
   task: "Solve Rook's Dragon Chess",
   intro: 'Every one of these really happened in somebody\'s game of chess, and there was one best move. Can you spot it? I will show you the tricks that good players use!',
   about: 'Find the best move in five chess puzzles',
+  aids: {
+    chance: (n) => `Forgives ${plural(n, 'wrong move')}.`,
+    strike: () => 'Strikes the square to go to.',
+    truth: () => 'Tells you which trick to look for.',
+    reveal: (n) => (n > 1 ? 'Shows the piece to move, and where it goes.' : 'Shows the piece to move.'),
+  },
   puzzles: [],
   more: () => ({ key: 'round' }), // the puzzles inside a round are chosen one by one
   create: () => ({ key: 'round', results: [], kinds: [], id: null, step: 0, how: 'clean', misses: 0, hints: 0 }),
@@ -60,11 +66,13 @@ export default {
       if (why.kind === 'mate' || why.kind === 'mates') return `You are ${side}. Checkmate in ${left} ${left === 1 ? 'move' : 'moves'}!`;
       return `You are ${side}. ${idea.look && isNew(why.kind, skill.met) && state.step < 2 ? idea.look : 'Find the best move!'}`;
     };
+    // What her dragon showed her stays for as long as it is about this very move.
+    const lit = () => (state.lit?.at === `${state.id} ${state.step}` ? state.lit : null);
     const draw = () => {
       arrange();
       const to = picked === null ? [] : movesFrom(pos, picked), king = inCheck(pos) ? pos.board.indexOf(pos.white ? 'K' : 'k') : -1;
       squares.forEach((b, sq) => {
-        const p = pos.board[sq], marks = { from: sq === picked, moved: last && (sq === last.from || sq === last.to), wrong: wrong === sq, check: sq === king, hinted: hinted.includes(sq), marked: marked.includes(sq), go: to.includes(sq), take: to.includes(sq) && p !== '.' };
+        const p = pos.board[sq], marks = { from: sq === picked, moved: last && (sq === last.from || sq === last.to), wrong: wrong === sq, check: sq === king, hinted: hinted.includes(sq) || (!busy && lit()?.squares.includes(sq)), marked: marked.includes(sq), go: to.includes(sq), take: to.includes(sq) && p !== '.' };
         for (const [name, on] of Object.entries(marks)) b.classList.toggle(name, !!on);
         b.setAttribute('aria-label', `${nameOf(sq)}${p === '.' ? '' : `, ${isWhite(p) ? 'white' : 'black'} ${NAMES[p.toUpperCase()]}`}${marks.go ? ', can go here' : ''}`);
       });
@@ -84,7 +92,7 @@ export default {
 
     // ---------- one puzzle ----------
 
-    const ask = () => (isNew(why.kind, skill.met) && IDEAS[why.kind].tip) || 'Tap a piece, then tap where it goes.';
+    const ask = () => lit()?.text || (isNew(why.kind, skill.met) && IDEAS[why.kind].tip) || 'Tap a piece, then tap where it goes.';
     const start = () => {
       const { fen, moves } = byId.get(state.id);
       solution = moves.map(move);
@@ -120,7 +128,7 @@ export default {
     };
     const next = () => {
       state.id = choose(skill.rating, skill.seen, state.kinds);
-      Object.assign(state, { step: 0, how: 'clean', misses: 0, hints: 0 });
+      Object.assign(state, { step: 0, how: 'clean', misses: 0, hints: 0, eased: false });
       ctx.save();
       start();
     };
@@ -135,7 +143,7 @@ export default {
       if (!right) {
         const no = whyNot(pos, made, want, final && why.kind.startsWith('mate'));
         pos = play(pos, made);
-        worse('missed');
+        if (state.shield) { state.shield--; state.eased = true; } else worse('missed');
         state.misses++;
         wrong = to;
         marked = no.marks;
@@ -168,10 +176,10 @@ export default {
     const lesson = () => (why.kind.startsWith('mate') ? why.steps.at(-1).text : [why.steps[1].text, why.total].filter(Boolean).join(' '));
     const finished = () => {
       solved = true;
-      skill.rating = rate(skill.rating, state.how);
+      skill.rating = rate(skill.rating, state.eased && state.how === 'clean' ? 'missed' : state.how); // help from a dragon is no reason for harder puzzles
       skill.seen.push(state.id);
       skill.met[why.kind] = (skill.met[why.kind] ?? 0) + 1;
-      if (state.how === 'clean') skill.solved++;
+      if (state.how === 'clean' && !state.eased) skill.solved++;
       state.results.push(state.how);
       state.kinds.push(why.kind);
       news = lesson();
@@ -261,6 +269,25 @@ export default {
         news = state.hints > 1 ? `Move the ${name} to ${nameOf(want.to)}.` : `${state.step < 2 && tip ? `${tip} ` : ''}Look at your ${name}.`;
         ctx.save();
         draw();
+      },
+      aid(verb, n) {
+        if (busy || solved) return null;
+        const want = solution[state.step], { tip } = IDEAS[why.kind], name = NAMES[pos.board[want.from].toUpperCase()];
+        const shine = (squares, text) => { state.lit = { at: `${state.id} ${state.step}`, squares: [...(lit()?.squares ?? []), ...squares], text: [lit()?.text, text].filter(Boolean).join(' ') }; state.eased = true; return text; };
+        const said = {
+          chance() {
+            state.shield = (state.shield ?? 0) + n;
+            if (state.how === 'missed') { state.how = 'clean'; state.shield--; state.eased = true; return `Your mistake is forgiven!${state.shield ? ` And so ${state.shield > 1 ? `are the next ${state.shield}` : 'is the next one'}.` : ''}`; }
+            return n > 1 ? `Your next ${n} wrong moves will not count.` : 'Your next wrong move will not count.';
+          },
+          strike: () => shine([want.to], 'Move something to the glowing square!'),
+          truth: () => (tip && !lit()?.text ? shine([], `The trick is: ${why.title} ${tip}`) : null),
+          reveal: () => shine(n > 1 ? [want.from, want.to] : [want.from], n > 1 ? `Move the ${name} to ${nameOf(want.to)}.` : `Your ${name} is the one to move.`),
+        }[verb]();
+        news = lit()?.text ?? said;
+        ctx.save();
+        draw();
+        return said;
       },
     };
   },

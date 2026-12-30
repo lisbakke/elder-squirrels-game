@@ -22,6 +22,7 @@ export const PERFECT = {
   hoards: 'Sort Dragon Hoards with no mistake and no hint',
   fibs: 'Catch the fibber and the treasure on the first guess, with no hint',
   chess: 'Solve all five chess puzzles on the first try',
+  books: 'Dry out a Drowned Book with no hint',
 };
 
 // A Legendary egg also asks for perfect games, played at the Legendary level. Each asks for its own mix.
@@ -38,8 +39,9 @@ export const flamesLeft = (i, store, list = BABIES) => Math.max(0, RARITIES[list
 export const isReady = (i, store, list = BABIES) => i !== null && !flamesLeft(i, store, list) && feats(i, store, list).every((f) => f.done >= f.need);
 
 // One finished game warms the egg in the nest. Says how many flames it got, and whether it was a feat for the quest.
-export function warm(store, game, how, level, list = BABIES) {
-  const i = store.egg, got = flames(how, level);
+// `worth` is for the long games in the locked places, which count as more than one.
+export function warm(store, game, how, level, list = BABIES, worth = 1) {
+  const i = store.egg, got = flames(how, level) * worth;
   if (i === null) return null;
   const quest = feats(i, store, list).find((f) => f.game === game);
   const feat = how === 'perfect' && level === 3 && !!quest && quest.done < quest.need;
