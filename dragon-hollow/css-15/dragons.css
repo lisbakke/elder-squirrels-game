@@ -136,5 +136,13 @@ button.kid { cursor: pointer; color: inherit; }
 .man svg { display: block; width: 100%; height: 100%; }
 .man.held { z-index: 2; transition: none; filter: drop-shadow(0 5px 4px #35264d66); }
 .spark.half { background: linear-gradient(0deg, #ffd9a8 55%, #fff 55%); }
-.chess-line { justify-content: flex-start; min-height: 42px; } .chess-line em { font-style: normal; }
+/* What Rook says has room of its own, always the same, so the board never jumps. */
+#puzzle:has(.chess) .asks { display: none; }
+.chess-says { flex: none; height: 138px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 17px; background: #fff; overflow-y: auto; }
+.chess-says div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chess-says b { font-size: 18px; line-height: 1.2; } .chess-says p { margin: 5px 0 0; font-size: 17px; line-height: 1.25; }
+.chess-says .sparks { flex: none; gap: 3px; min-height: 0; } .chess-says .spark { width: 14px; height: 17px; }
+.chess-buttons { display: grid; gap: 9px; } .chess-buttons.two, .chess-buttons:has(.small) { grid-template-columns: auto minmax(0, 1fr); }
+.sq.marked { box-shadow: inset 0 0 0 4px #b8322b; }
+@media (max-height: 640px) { .chess-says { height: 112px; padding-block: 5px; } .chess-says b { font-size: 17px; } .chess-says p { margin-top: 2px; font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .man { transition: none; } }

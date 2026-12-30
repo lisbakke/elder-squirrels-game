@@ -16,13 +16,15 @@ const fresh = () => ({
   babies: [],     // { i, name, games, stage }, in hatching order (see growing.js)
   flowers: 0,
   caught: 0,      // fibbing dragons found out
-  chess: { rating: START, solved: 0, seen: [] }, // how good she is getting, and the puzzles she has had
+  chess: { rating: START, solved: 0, seen: [], met: {} }, // how good she is getting, the puzzles she has had, and how often she met each idea
   settings: { sound: true, ambience: true },
 });
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* start fresh */ }
 export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ...saved?.settings } };
+// The first chess puzzles started too high for a beginner, and did not explain themselves.
+if (!store.chess.met) Object.assign(store.chess, { rating: Math.min(store.chess.rating, START + 60), met: {} });
 // Somebody whose dragons hatched before they could grow deserves to be told.
 export const growingIsNews = store.babies.some((b) => b.games === undefined);
 store.babies = raise(store.babies, store.warm.length);

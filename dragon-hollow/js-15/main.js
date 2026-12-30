@@ -7,6 +7,7 @@ import { STAGES, stageFor, gamesToGo, readyToGrow, newborn, favorite, worth, sti
 import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
 import { keepUpToDate, versionLabel } from './update.js';
 import { canAdd, startsFresh, steps, oneTap, add } from './homescreen.js';
+import { countPlays } from './plays.js';
 import fireword from './fireword.js';
 import trail from './trail.js';
 import hoards from './hoards.js';
@@ -36,6 +37,7 @@ const PURRS = [['did a loop the loop and landed in a bush!', 'tried to breathe f
   'flew over the volcano this morning and brought you back a warm stone!', 'lit every lantern in the castle with one breath!', 'remembers being small enough to sit in a teacup!', 'lets the hatchlings slide down its tail!', 'bows its head, and all the crystals ring!', 'keeps watch over the nest at night, so Hazel can sleep!', 'can roar so loudly that the clouds move over!',
 ]];
 
+const plays = countPlays('dragon-hollow');
 let world, active = null, chat = 0;
 const pic = (id) => world.picture(id);
 const eggNow = () => (store.babies.length < BABIES.length ? store.babies.length : -1);
@@ -177,6 +179,7 @@ function play(game) {
     done: (text, won = true, stay = null) => {
       if (over) return;
       over = true;
+      plays.finish(game.id);
       delete store.progress[game.id];
       store.played[game.id] = [...new Set([...(store.played[game.id] ?? []), run.state.key])];
       const news = !store.warm.includes(game.id) && eggNow() >= 0;
@@ -198,12 +201,14 @@ function play(game) {
   document.body.classList.add('playing');
   world.paused = true;
   setPlaying(true);
+  plays.open(game.id);
   active = {};
   active = game.mount(ctx);
 }
 
 function leave() {
   active = null;
+  plays.leave();
   $('puzzle').replaceChildren();
   document.body.classList.remove('playing');
   world.paused = false;
