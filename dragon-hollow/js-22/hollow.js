@@ -56,11 +56,11 @@ export class Hollow extends World {
     D.hoard(s, [8.8, 0, 2.2], -0.4); block(8.8, 2.2, 2);
     D.chessmen(s, [6.6, 0, 6.6], -0.45); block(6.6, 6.6, 1.1);
     D.arch(s, [0, 0, 11.4]); block(-1.15, 11.4, 0.5); block(1.15, 11.4, 0.5);
-    for (const [x, z, k, c] of [[-7.6, 6, 0.75, ['#7fe3e8', '#b9f3f2']], [11.9, -1.6, 0.8, ['#d59bf2', '#f3cbff']], [9.6, 8.2, 0.7, ['#ff9fc0', '#ffd0df']], [-3.6, -11.4, 0.7, ['#ffd75e', '#fff0a8']]]) { D.crystals(s, [x, 0, z], k, c); block(x, z, k * 1.2); }
+    for (const [x, z, k, c] of [[-7.6, 6, 0.75, ['#7fe3e8', '#b9f3f2']], [11.9, -1.6, 0.8, ['#d59bf2', '#f3cbff']], [9.6, 8.2, 0.7, ['#ff9fc0', '#ffd0df']], [-12.6, -7.2, 0.7, ['#ffd75e', '#fff0a8']]]) { D.crystals(s, [x, 0, z], k, c); block(x, z, k * 1.2); }
     M.landmarks[10].build && s.at([-10.4, 0, 6.8], 0, 1, () => M.landmarks[10].build(s)); block(-10.4, 6.8, 1.7);
     this.scene.add(s.mesh());
 
-    [[2.9, -9.6], [-12.4, 2.4], [12.6, 5.4], [0.2, -11.4], [-9.6, -9.6], [6, 10.6], [-5, 12.9]].forEach(([x, z], i) => { M.tree(t, [x, 0, z], 0.85 + (i % 3) * 0.13, P.leaves[i % 3], '#7d5a5c'); block(x, z, 0.5); });
+    [[2.9, -9.6], [-12.4, 2.4], [12.6, 5.4], [-9.6, -9.6], [6, 10.6], [-5, 12.9]].forEach(([x, z], i) => { M.tree(t, [x, 0, z], 0.85 + (i % 3) * 0.13, P.leaves[i % 3], '#7d5a5c'); block(x, z, 0.5); });
     for (let i = 0; i < 44; i++) {
       const a = (i / 44) * Math.PI * 2, rad = r.range(15.2, 19), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
       if (z > 6) t.add(ball(0.7, 10, 8), P.leaves[i % 3][i % 2], [x, 0.2, z], [1.3, 0.8, 1]);
@@ -139,6 +139,7 @@ export class Hollow extends World {
 
   // Which of the locked places are open. `openPlace` opens one while she watches.
   setPlaces(opened) { for (const [id, g] of Object.entries(this.places)) g.userData.settle(opened.includes(id) ? 1 : 0); }
+  lightPlaces(seals) { for (const [id, done] of Object.entries(seals)) this.places[id].userData.light?.(done); }
   openPlace(id, then) { this.opening = { id, t: 0, then }; }
   stepPlaces(dt) {
     const o = this.opening;
@@ -394,7 +395,7 @@ export class Hollow extends World {
   // Going somewhere, or talking to somebody, brings the view back to the player.
   walkTo(...where) { this.pan = this.glide = null; this.waiting = false; this.around(() => super.walkTo(...where)); }
   focusHost(id) { const who = this.people[id]; if (who.place) { this.focusPlace(id); return; } if (huge(who.baby, who.stage)) this.focus(who.group.position, 1); else super.focusHost(id); }
-  focusPlace(id) { const p = this.places[id].position; super.focus(new T.Vector3(p.x, 0, p.z - (this.camera.aspect > 1 ? 0.6 : this.opening ? 2 : this.places[id].userData.isOpen ? 0.4 : 2.4)), 1.12); this.pan = this.glide = null; }
+  focusPlace(id, low = false) { const p = this.places[id].position; super.focus(new T.Vector3(p.x, 0, p.z - (this.camera.aspect > 1 ? 0.6 : this.opening ? 2 : low ? 2.4 : 0.2)), 1.12); this.pan = this.glide = null; }
   focus(point, zoom) {
     this.pan = this.glide = null;
     // A legendary one is so tall that the view has to stand back to get its head in.

@@ -160,6 +160,34 @@ button.kid { cursor: pointer; color: inherit; }
 @media (max-height: 640px) { .chess-says { height: 112px; padding-block: 5px; } .chess-says b { font-size: 17px; } .chess-says p { margin-top: 2px; font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .man { transition: none; } }
 
+/* Powers of the full-grown dragons */
+.crew { display: flex; gap: 8px; margin: 0 -8px; padding: 5px 8px 9px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; }
+.crew .mate { flex: none; display: grid; justify-items: center; align-content: start; width: 86px; padding: 4px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.15 'Baloo 2', sans-serif; overflow-wrap: anywhere; }
+.crew img { display: block; width: 62px; height: 62px; object-fit: contain; pointer-events: none; }
+.crew .mate.rare { background: #bfe6f5; } .crew .mate.epic { background: #e2c4ff; } .crew .mate.legendary { background: #ffe08a; }
+.crew .mate.on { box-shadow: 0 0 0 4px var(--sun); }
+.crew .mate:disabled { opacity: .5; }
+.crew small { font: 400 14px/1.1 'Atkinson Hyperlegible', sans-serif; }
+#talk .power { margin: 4px 0 8px; padding: 7px 11px; border-radius: 14px; background: #fff0c4; font-size: 17px; line-height: 1.3; }
+#talk .crew + .power { min-height: 60px; display: block; }
+.helper { flex: none; width: 52px; height: 48px; padding: 0; background: #ffe08a; animation: ready 2.4s ease-in-out infinite; }
+#puzzle header:has(.helper) { gap: 6px; } #puzzle header:has(.helper) h1 { font-size: 17px; } #puzzle header:has(.helper) .small:not(.helper) { padding-inline: 10px; min-width: 0; }
+.helper img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.helper.spent { opacity: .5; animation: none; filter: grayscale(.6); }
+@keyframes ready { 50% { box-shadow: 0 0 0 4px #ff9a2e88; } }
+.unleash { position: fixed; z-index: 8; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; background: radial-gradient(circle, #fff3b8 0, #ffd23dcc 25%, transparent 62%); animation: unleash 1.5s ease-out both; }
+.unleash img { width: min(74vw, 330px); }
+.unleash b { padding: 2px 18px; border: var(--line); border-radius: 18px; background: var(--paper); font: 700 32px/1.25 'Baloo 2', sans-serif; }
+@keyframes unleash { 0% { opacity: 0; transform: scale(.35) rotate(-9deg); } 18% { opacity: 1; transform: scale(1.1); } 30%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.3); } }
+.gem.bloom { background: #ffc3dd; border: 3px solid #e85d9b; } .gem.end { background: #ffe58a; border: 3px solid #c98a00; }
+.gem.bloom.on, .gem.end.on { background: #b9a4f2; }
+.treasure.bloom0:not(.on) { background: #ffc3dd; } .treasure.bloom1:not(.on) { background: #bdeccd; }
+.treasure.struck:not(.on) { background: #ffe04f; }
+.treasure.scent:not(.on) { background: #ffe58a; box-shadow: 0 0 0 3px #ffb93b, 0 3px 0 var(--ink); }
+@media (prefers-reduced-motion: reduce) { .helper { animation: none; } .unleash { animation-name: fade; } @keyframes fade { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } } }
+/* A dragon can give extra guesses, and every row has to fit. */
+.rows { --cell: min(calc((100cqw - 30px) / var(--cols)), calc((100cqh - 4px) / var(--rows) - 6px), 58px); }
+
 /* The locked places */
 .label.locked { background: #e3dcea; }
 .label.locked::before { content: ''; display: inline-block; width: 11px; height: 14px; margin-right: 6px; background: var(--ink); clip-path: polygon(0 45%, 18% 45%, 18% 14%, 34% 0, 66% 0, 82% 14%, 82% 45%, 100% 45%, 100% 100%, 0 100%); }
@@ -205,3 +233,26 @@ button.kid { cursor: pointer; color: inherit; }
 .entry p { margin: 9px 6px; }
 .pick.claim { padding: 11px 14px; font-size: 18px; }
 @media (max-height: 640px) { #talk.tale p { font-size: 17px; line-height: 1.3; } }
+
+.seals.named { gap: 6px; grid-auto-columns: minmax(0, 1fr); } .seals.named li { width: auto; height: auto; border: 0; background: none; font: 700 13px/1.1 'Baloo 2', sans-serif; text-align: center; }
+.seals.named li::before { content: ''; display: block; width: 38px; height: 38px; margin: 0 auto 4px; border: 3px dashed #9d8fae; border-radius: 50%; } .seals.named .did::before { border: 3px solid var(--ink); background: radial-gradient(circle, #e9feff 15%, #5fe0ea 65%); }
+
+/* The Rune Doors */
+#puzzle:has(.vault) { background: #8f87ac; } #puzzle:has(.vault) .asks { display: none; } #puzzle:has(.vault) .what { color: #fff; }
+.carvings { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 7px; }
+.carving { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 9px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 13px; background: #ded8ea; font-weight: 700; font-size: 17px; line-height: 1.15; }
+.carving.off { background: #ffc2b3; border-color: #b8322b; }
+.runed { display: flex; }
+.glyph { display: grid; justify-items: center; width: 20px; padding: 1px 0; border: 0; border-radius: 5px; background: none; color: #4b2f8f; }
+.glyph svg { width: 14px; height: 19px; } .glyph i { font: 700 15px/1.05 'Atkinson Hyperlegible', sans-serif; color: var(--ink); }
+.glyph.sure i { color: #176b50; } .glyph.same { background: #ffdf8a; } .glyph.here { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); }
+.low { flex: none; display: grid; gap: 9px; }
+.lintel { display: flex; justify-content: space-between; margin-bottom: -6px; padding: 0 4px; color: #fff; font: 700 14px/1 'Baloo 2', sans-serif; }
+.sockets, .gems { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.sockets { padding: 6px; border: var(--line); border-radius: 17px; background: #4c4467; }
+.socket, .gemstone { container-type: inline-size; display: grid; align-content: center; justify-items: center; gap: 2px; height: 58px; padding: 2px 0; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
+.socket { background: #322b49; border: 2px dashed #9d93bd; } .socket.full { background: #fff; border: 2px solid var(--ink); } .socket.sure { background: #c9efd9; }
+.socket svg, .gemstone svg { width: 32px; height: 27px; } .socket b, .gemstone b { font: 700 min(14px, calc(140cqw / var(--n))) / 1.1 'Atkinson Hyperlegible', sans-serif; }
+.gemstone.on { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); } .gemstone:disabled { opacity: .28; }
+.hooray { padding: 14px; color: #fff; text-align: center; font: 700 24px/1.1 'Baloo 2', sans-serif; }
+@media (max-height: 640px) { .vault .key { height: 42px; } .vault .big { min-height: 44px; padding-block: 4px; } .socket, .gemstone { height: 50px; } .carvings { gap: 5px; } .carving { padding-block: 3px; } .low { gap: 6px; } }

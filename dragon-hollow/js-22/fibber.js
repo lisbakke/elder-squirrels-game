@@ -1,5 +1,5 @@
 // The Fibbing Dragon: three dragons describe one word on the board, and one of them fibs.
-import { el, rng } from './util.js';
+import { el, rng, plural } from './util.js';
 import { fibs } from './data/fibs.js';
 import { makeBoard } from './fib-maker.js';
 import { NAMES, SPEAKERS, holds, whyNot } from './fibs-logic.js';
@@ -10,6 +10,12 @@ export default {
   task: "Catch Fable's Fibbing Dragon",
   intro: 'One word on my board is the real treasure. Ember, Moss and Opal all know which. Two of them tell the truth every time, and one fibs every time! Find the treasure and the fibber.',
   about: 'Find the treasure when one dragon is fibbing',
+  aids: {
+    burn: (n) => `Burns away ${n * 4} words that are not the treasure.`,
+    chance: (n) => `Gives you ${plural(n, 'more guess', 'more guesses')}.`,
+    truth: (n) => (n > 1 ? 'Knows who is fibbing!' : 'Tells you one dragon who is truthful.'),
+    seek: (n) => `Lights up ${n > 1 ? 'four' : 'six'} words. The treasure is one of them.`,
+  },
   puzzles: fibs.map((b, key) => ({ key, level: b.level })),
   // The boards above come first. After them the game makes its own, and steers clear of the latest answers.
   more: (level, played) => {
@@ -46,16 +52,16 @@ export default {
       }));
       board.replaceChildren(...b.words.map((w) => {
         const gold = over && w === b.answer, on = !over && state.picked === w;
-        return el(`button.treasure${gold ? '.gold' : ''}${on ? '.on' : ''}${!gold && (over || gone(w)) ? '.gone' : ''}${state.tried.includes(w) ? '.missed' : ''}`, { type: 'button', style: `--n:${Math.max(6, w.length)}`, 'aria-pressed': on, 'aria-label': `${w}${!gold && gone(w) ? ', crossed out' : ''}`, onclick: () => pick(w) }, el('span', {}, w));
+        return el(`button.treasure${gold ? '.gold' : ''}${on ? '.on' : ''}${!gold && (over || gone(w)) ? '.gone' : ''}${state.tried.includes(w) ? '.missed' : ''}${!over && !gone(w) && state.lit?.includes(w) ? '.scent' : ''}`, { type: 'button', style: `--n:${Math.max(6, w.length)}`, 'aria-pressed': on, 'aria-label': `${w}${!gold && gone(w) ? ', crossed out' : ''}`, onclick: () => pick(w) }, el('span', {}, w));
       }));
-      const left = GUESSES - state.tried.length;
-      lamps.replaceChildren(el('span', { role: 'img', 'aria-label': `${left} of ${GUESSES} guesses left` }, Array.from({ length: GUESSES }, (_, i) => el(`b.lantern${i < left ? '.lit' : ''}`))), state.news || 'Tap the dragon who is fibbing and the word that is the treasure.');
+      const all = GUESSES + (state.bonus ?? 0), left = all - state.tried.length;
+      lamps.replaceChildren(el('span', { role: 'img', 'aria-label': `${left} of ${all} guesses left` }, Array.from({ length: all }, (_, i) => el(`b.lantern${i < left ? '.lit' : ''}`))), state.news || 'Tap the dragon who is fibbing and the word that is the treasure.');
       cross.disabled = !state.picked;
       cross.textContent = state.out.includes(state.picked) ? 'Put back' : 'Cross out';
       go.disabled = !state.picked || state.who === null || gone(state.picked);
       go.textContent = !state.picked || gone(state.picked) ? 'Pick the treasure' : state.who === null ? 'Who is fibbing?' : 'Solve it!';
       ctx.goal(twice ? 'One dragon fibs both times. Who is it, and which word is the treasure?' : 'One dragon is fibbing. Who is it, and which word is the treasure?');
-      ctx.progress(`Guess ${Math.min(GUESSES, state.tried.length + 1)} of ${GUESSES}`);
+      ctx.progress(`Guess ${Math.min(all, state.tried.length + 1)} of ${all}`);
     };
     // Redrawing swaps the buttons, so put the keyboard's place back.
     const redraw = () => {
@@ -92,7 +98,7 @@ export default {
         state.news = whyNot(b, state.picked);
         state.picked = null;
         ctx.sfx.soft();
-        if (state.tried.length < GUESSES) { redraw(); return; }
+        if (state.tried.length < GUESSES + (state.bonus ?? 0)) { redraw(); return; }
       }
       over = true;
       draw();
@@ -119,6 +125,29 @@ export default {
         } else { ctx.say('Two hints is all I can give. You are nearly there!'); return; }
         state.hints++;
         redraw();
+      },
+      aid(verb, n) {
+        if (over) return null;
+        const wrong = rng(b.answer).shuffle(b.words.filter((w) => w !== b.answer && !gone(w)));
+        const said = {
+          burn() {
+            const out = wrong.slice(0, Math.max(0, Math.min(n * 4, wrong.length - 2))); // some thinking is always left
+            state.out = [...new Set([...state.out.filter((w) => w !== b.answer), ...out])];
+            if (state.out.includes(state.picked)) state.picked = null;
+            return out.length ? 'Whoosh! The burned words are not the treasure.' : null;
+          },
+          chance() { state.bonus = (state.bonus ?? 0) + n; return `You have ${plural(n, 'more guess', 'more guesses')} now.`; },
+          truth() {
+            if (n > 1) { state.who = b.fibber; return `${NAMES[b.fibber]} is the fibber!`; }
+            if (state.honest !== null) return null;
+            state.honest = [0, 1, 2].find((i) => i !== b.fibber && i !== state.who) ?? [0, 1, 2].find((i) => i !== b.fibber);
+            if (state.who === state.honest) state.who = null;
+            return `${NAMES[state.honest]} is telling the truth.`;
+          },
+          seek() { state.out = state.out.filter((w) => w !== b.answer); state.lit = [b.answer, ...wrong.slice(0, n > 1 ? 3 : 5)]; return 'The treasure is one of the glowing words!'; },
+        }[verb]();
+        if (said) redraw();
+        return said;
       },
     };
   },

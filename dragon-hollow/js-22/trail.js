@@ -1,5 +1,5 @@
 // Treasure Trail: every letter on the board belongs to a hidden word, and all the words share a secret.
-import { el, svg } from './util.js';
+import { el, svg, plural } from './util.js';
 import { trails } from './data/trails.js';
 
 const W = 6, H = 8;
@@ -11,6 +11,12 @@ export default {
   task: "Follow Moss's Treasure Trail",
   intro: 'I hid a trail of words in the letters. Work out what they have in common, and find the Golden Word!',
   about: 'Trace hidden words that share a secret',
+  aids: {
+    gather: (n) => `Makes flowers bloom where ${2 * n + 1} hidden words begin.`,
+    seek: (n) => (n > 1 ? 'Lights up every letter of the Golden Word.' : 'Shows where the Golden Word begins and ends.'),
+    sniff: (n) => `Lights up the letters of ${plural(n, 'hidden word')}.`,
+    strike: (n) => `Draws the whole path of ${plural(n, 'hidden word')}.`,
+  },
   puzzles: trails.map((t) => ({ key: t.golden, level: t.level })),
   create: (key, level) => ({ key, found: [], extra: [], sparks: level === 3 ? 0 : 3, hinted: null, shown: false }),
 
@@ -34,8 +40,12 @@ export default {
     const draw = () => {
       const done = new Map(state.found.flatMap((w) => t.paths[w].map((c) => [c, w === t.golden ? 'gold' : 'got'])));
       const hint = state.hinted && !state.found.includes(state.hinted) ? t.paths[state.hinted] : [];
-      cells.forEach((n, c) => { n.className = `gem ${done.get(c) ?? ''} ${path.includes(c) ? 'on' : ''} ${path.at(-1) === c ? 'last' : ''} ${hint.includes(c) ? 'hinted' : ''}`; });
-      lines.replaceChildren(...state.found.map((w) => line(t.paths[w], w === t.golden ? 'gold' : 'got')), ...(state.shown && hint.length ? [line(hint, 'clue')] : []), ...(path.length > 1 ? [line(path, 'on')] : []));
+      // What her dragon did stays until those words are found.
+      const missing = (list) => (list ?? []).filter((w) => !state.found.includes(w));
+      const glow = missing([...(state.glow ?? []), ...(state.traced ?? [])]).flatMap((w) => t.paths[w]).concat(hint);
+      const bloom = missing(state.bloom).map((w) => t.paths[w][0]), ends = missing(state.ends).flatMap((w) => [t.paths[w][0], t.paths[w].at(-1)]);
+      cells.forEach((n, c) => { n.className = `gem ${done.get(c) ?? ''} ${path.includes(c) ? 'on' : ''} ${path.at(-1) === c ? 'last' : ''} ${glow.includes(c) ? 'hinted' : ''} ${bloom.includes(c) ? 'bloom' : ''} ${ends.includes(c) ? 'end' : ''}`; });
+      lines.replaceChildren(...state.found.map((w) => line(t.paths[w], w === t.golden ? 'gold' : 'got')), ...(state.shown && hint.length ? [line(hint, 'clue')] : []), ...missing(state.traced).map((w) => line(t.paths[w], 'clue')), ...(path.length > 1 ? [line(path, 'on')] : []));
       word.replaceChildren(path.length ? path.map((c) => letters[c]).join('') : el('i', {}, 'Drag or tap through the letters'));
       sparks.replaceChildren(...(free ? ['Tap Hint whenever you like.'] : [el('span', {}, [0, 1, 2].map((i) => el(`b.spark${i < state.sparks ? '.lit' : ''}`))), state.sparks >= 3 ? 'A hint is ready!' : 'Other real words fill this up for a hint.']));
       check.disabled = path.length < 4;
@@ -113,6 +123,18 @@ export default {
         ctx.say(again ? 'Follow the dotted line!' : 'The glowing letters make a word.');
         ctx.save();
         draw();
+      },
+      aid(verb, n) {
+        const left = words.filter((w) => w !== t.golden && !state.found.includes(w) && w !== state.hinted && ![state.glow, state.traced, state.bloom].some((l) => l?.includes(w)));
+        const some = (count) => left.slice(0, count), golden = !state.found.includes(t.golden);
+        const said = {
+          gather() { state.bloom = some(2 * n + 1); return state.bloom.length ? 'Flowers bloom where hidden words begin!' : null; },
+          seek() { if (!golden) return null; if (n > 1) state.glow = [...(state.glow ?? []), t.golden]; else state.ends = [t.golden]; return n > 1 ? 'The Golden Word is glowing!' : 'The Golden Word runs between the two golden letters!'; },
+          sniff() { const got = some(n); state.glow = [...(state.glow ?? []), ...got]; return got.length ? `The glowing letters make ${got.length > 1 ? `${got.length} words` : 'a word'}.` : null; },
+          strike() { state.traced = some(n); return state.traced.length ? 'Follow the lightning!' : null; },
+        }[verb]();
+        if (said) { ctx.save(); draw(); }
+        return said;
       },
     };
   },

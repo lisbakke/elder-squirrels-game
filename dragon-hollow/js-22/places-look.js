@@ -2,7 +2,7 @@
 // A place is a group with `settle(k)`: 0 is locked, 1 is open, and anything between is on its way.
 import * as T from '../vendor/three.min.js';
 import { Shape, ball, dome, cyl, cone, ring, pill, brick, toonWith } from './toon.js';
-import { eyes } from './dragon.js';
+import { eyes, dragon } from './dragon.js';
 
 const HALF = Math.PI / 2, GOLD = '#ffc935', INK = '#3b2622';
 const smooth = (k) => k * k * (3 - 2 * k);
@@ -74,9 +74,47 @@ function library() {
   let open = 0;
   g.userData = {
     head: who.userData.head, eye: who.userData.eye, kind: 'place', height: 2, reach: 2.6,
-    settle(k) { open = k; g.userData.isOpen = k === 1; up.position.y = -2.95 * (1 - smooth(k)); who.visible = k > 0.3; g.userData.height = 1.5 + 2.9 * smooth(k); },
+    settle(k) { open = k; up.position.y = -2.95 * (1 - smooth(k)); who.visible = k > 0.3; g.userData.height = 1.5 + 2.9 * smooth(k); },
     // Something under there is still breathing. While it rises, the whole pond boils.
     tick(t, busy = false) { up.rotation.z = busy ? Math.sin(t * 23) * 0.012 : 0; for (const b of bubbles) { const { a, r, t: from } = b.userData, k = (t * (busy ? 1.6 : 0.3) + from) % 1; b.position.set(Math.cos(a) * r, 0.2 + k * (busy ? 1.1 : 0.4), Math.sin(a) * r); b.scale.setScalar(Math.max(0.01, Math.sin(k * Math.PI)) * (busy ? 1.7 : open ? 0.7 : 1)); } },
+  };
+  g.userData.settle(0);
+  return g;
+}
+
+// Flint is a dragon made of stone, or a stone that has been a dragon for a very long time.
+export const flint = () => { const g = dragon({ skin: '#8f8aa3', belly: '#bdb7cc', wings: '#6f688a', spikes: '#5fae78', horns: 'tall', horn: '#d9d3e6', iris: '#5fe0ea', spots: '#6fae6a' }); g.userData.kind = 'dragon'; return g; };
+
+function vault() {
+  const g = new T.Group(), s = new Shape(), rock = ['#5f587a', '#6d6589', '#544d6e'];
+  // A hill of dark rock, with a doorway in it far too big for anybody.
+  [[0, 0.9, -1.9, 2.3, 1.15], [-2.1, 0.6, -0.8, 1.35, 1.1], [2.1, 0.6, -0.8, 1.4, 1.05], [-0.8, 2.6, -1.1, 1.2, 0.9], [0.9, 2.5, -1.2, 1.25, 0.95], [-2.7, 0.2, 0, 0.75, 0.9], [2.7, 0.2, 0, 0.7, 0.9]].forEach(([x, y, z, r, k], i) => s.add(ball(r, 9, 7), rock[i % 3], [x, y, z], [1, k, 0.9], [0, i, 0]));
+  const frame = '#a9a1c4';
+  for (const k of [-1, 1]) s.add(brick(0.62, 2.1, 0.8, 0.1), frame, [k * 1.45, 1, 0.5]).add(brick(0.8, 0.3, 0.95, 0.08), '#c4bdd9', [k * 1.45, 0.15, 0.52]);
+  s.add(ring(1.45, 0.3, Math.PI, 18), frame, [0, 2, 0.5], [1, 1, 1.2]);
+  s.add(cyl(1.5, 1.7, 0.16, 20), '#8f87ac', [0, 0.06, 1.2]);
+  for (const [x, z, h] of [[-2.35, 0.9, 0.9], [2.4, 0.9, 1.1], [2.75, 0.35, 0.7]]) s.add(cyl(0.16, 0.13, h, 6), '#5fe0ea', [x, h / 2, z], 1, [0, 0, x * 0.05]).add(cone(0.16, 0.3, 6), '#c9fbff', [x - x * 0.05 * h * 0.5, h + 0.13, z], 1, [0, 0, x * 0.05]);
+  g.add(s.mesh());
+  const glow = new T.Mesh(new T.CircleGeometry(1.32, 30), new T.MeshBasicMaterial({ color: '#35d3e6' }));
+  glow.position.set(0, 1.75, 0.42); glow.scale.set(1, 1.35, 1);
+  g.add(glow);
+  // The slab, carved all over, goes down into the ground.
+  const d = new Shape();
+  d.add(cyl(1.3, 1.3, 0.3, 26), '#7d7597', [0, 2, 0.56], 1, [HALF, 0, 0]).add(brick(2.6, 2.05, 0.3, 0.05), '#7d7597', [0, 1.02, 0.56]);
+  mark(d, [0, 1.75, 0.73], 1.15, GOLD);
+  for (let i = 0; i < 9; i++) for (const k of [-1, 1]) if (i % 3 !== 1) d.add(brick(0.05, 0.2, 0.05, 0.01), '#5fe0ea', [k * (0.92 + (i % 2) * 0.13), 0.35 + i * 0.24, 0.72], 1, [0, 0, ((i * 7) % 5 - 2) * 0.35]);
+  const slab = d.mesh();
+  g.add(slab);
+  const lamps = Array.from({ length: 5 }, (_, i) => { const a = Math.PI * (0.94 - i * 0.22), m = new T.Mesh(ball(0.17, 12, 9), new T.MeshBasicMaterial({ color: '#3a3352' })); m.position.set(Math.cos(a) * 1.47, 2 + Math.sin(a) * 1.47, 0.93); g.add(m); return m; });
+  const who = flint();
+  who.position.set(0.1, 0.12, 1.35);
+  who.scale.setScalar(0.95);
+  g.add(who);
+  g.userData = {
+    head: who.userData.head, eye: who.userData.eye, tail: who.userData.tail, kind: 'place', height: 3.6, reach: 2.3,
+    settle(k) { slab.position.y = -3.7 * smooth(k); slab.visible = k < 1; glow.visible = k > 0; who.visible = k > 0.55; },
+    light(done) { lamps.forEach((m, i) => m.material.color.set(done[i] ? '#8ff6ff' : '#3a3352')); },
+    tick(t, busy = false) { slab.position.x = busy ? Math.sin(t * 40) * 0.03 : 0; glow.material.color.setHSL(0.52, 0.78, 0.55 + Math.sin(t * 1.3) * 0.06); who.userData.flaps.forEach((w) => { w.rotation.z = w.userData.side * (0.1 + Math.sin(t * 1.2) * 0.07); w.rotation.y = w.userData.side * 0.25; }); },
   };
   g.userData.settle(0);
   return g;
@@ -85,5 +123,5 @@ function library() {
 // A stone with the mark on it, for the face of a place that is still shut.
 function stone() { const s = new Shape(); s.add(ball(0.9, 18, 13), '#7d7494', [0, 0, -0.35], [1, 1.1, 0.5]); mark(s, [0, -0.05, 0.12], 0.72, GOLD); return s.mesh(); }
 
-export const looks = { library };
-export const keepers = { library: inky, mark: stone };
+export const looks = { library, vault };
+export const keepers = { library: inky, vault: flint, mark: stone };
