@@ -1,6 +1,7 @@
 // The Fibbing Dragon: three dragons describe one word on the board, and one of them fibs.
-import { el } from './util.js';
+import { el, rng } from './util.js';
 import { fibs } from './data/fibs.js';
+import { makeBoard } from './fib-maker.js';
 import { NAMES, SPEAKERS, holds, whyNot } from './fibs-logic.js';
 
 export const GUESSES = 3;
@@ -10,10 +11,17 @@ export default {
   intro: 'One word on my board is the real treasure. Ember, Moss and Opal all know which. Two of them tell the truth every time, and one fibs every time! Find the treasure and the fibber.',
   about: 'Find the treasure when one dragon is fibbing',
   puzzles: fibs.map((b, key) => ({ key, level: b.level })),
-  create: (key) => ({ key, picked: null, who: null, out: [], tried: [], honest: null, hints: 0, news: '' }),
+  // The boards above come first. After them the game makes its own, and steers clear of the latest answers.
+  more: (level, played) => {
+    const lately = played.slice(-60).map((key) => fibs[key]?.answer ?? String(key).split('-')[0]);
+    const board = makeBoard(rng(Math.floor(Math.random() * 2 ** 32)), level, new Set(lately));
+    return { key: `${board.answer}-${played.length}`, level, board };
+  },
+  // A board made here is kept with the game in hand, so leaving and coming back finds the same one.
+  create: (key, level, { board }) => ({ key, board, picked: null, who: null, out: [], tried: [], honest: null, hints: 0, news: '' }),
 
   mount(ctx) {
-    const { state, body } = ctx, b = fibs[state.key], twice = b.says[0].length > 1;
+    const { state, body } = ctx, b = state.board ?? fibs[state.key], twice = b.says[0].length > 1;
     const tellers = el('div.tellers'), board = el(`div.treasures.board16${b.words.length < 16 ? '.twelve' : ''}`), lamps = el('div.sparks.verdict', { role: 'status' });
     const cross = el('button.small', { type: 'button', onclick: () => crossOut() });
     const go = el('button.big', { type: 'button', onclick: () => submit() });

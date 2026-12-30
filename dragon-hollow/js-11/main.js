@@ -145,7 +145,7 @@ function visitBaby(kid) {
 
 function play(game) {
   let run = store.progress[game.id];
-  if (!run) run = { level: store.level, state: game.create(deal(game.id, game.puzzles, store.level).key, store.level) };
+  if (!run) { const next = deal(game, store.level); run = { level: store.level, state: game.create(next.key, store.level, next) }; }
   let over = false, next = null, timer;
   const body = el('div.body'), goal = el('p.goal'), note = el('p.note', { role: 'status' }), progress = el('span.progress');
   const ctx = {

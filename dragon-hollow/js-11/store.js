@@ -1,6 +1,6 @@
 // Everything Dragon Hollow remembers, in this browser, under its own name.
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
-import { raise } from './growing.js';
+import { raise, repace, PACE } from './growing.js';
 
 const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
@@ -24,15 +24,19 @@ export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ..
 // Somebody whose dragons hatched before they could grow deserves to be told.
 export const growingIsNews = store.babies.some((b) => b.games === undefined);
 store.babies = raise(store.babies, store.warm.length);
+if (saved && saved.pace !== PACE) store.babies = repace(store.babies);
+store.pace = PACE;
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* play on without saving */ }
 }
 
 // The next puzzle: a new one at the chosen level if there is one, then a new one at any level.
-export function deal(id, puzzles, level) {
-  let played = new Set(store.played[id] ?? []);
-  if (played.size >= puzzles.length) { store.played[id] = []; played = new Set(); }
-  const open = puzzles.filter((p) => !played.has(p.key));
-  const near = Math.min(...open.map((p) => Math.abs(p.level - level)));
-  return open.find((p) => Math.abs(p.level - level) === near);
+// A game with `more` makes its own new ones once the ready-made ones at this level are gone, so it never runs out.
+export function deal({ id, puzzles, more }, level) {
+  const open = () => { const played = new Set(store.played[id] ?? []); return puzzles.filter((p) => !played.has(p.key)); };
+  if (more) return open().find((p) => p.level === level) ?? more(level, store.played[id] ?? []);
+  let left = open();
+  if (!left.length) { store.played[id] = []; left = puzzles; }
+  const near = Math.min(...left.map((p) => Math.abs(p.level - level)));
+  return left.find((p) => Math.abs(p.level - level) === near);
 }
