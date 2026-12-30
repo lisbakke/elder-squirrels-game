@@ -1,5 +1,5 @@
 // The daily goal: any three different games. Whichever they are, each brings a golden acorn.
-import { mod } from './util.js';
+import { mod, dayNumber } from './util.js';
 
 export const GOAL = 3;
 
@@ -22,6 +22,11 @@ export function suggestion(store, day) {
     if (!done.includes(id)) return id;
   }
 }
+
+// From five in the evening Sage calls, until the day has a page in the diary.
+// A page from the small hours is about the day before, so it does not count for this one.
+export const sageCalls = (pages, now = new Date()) => now.getHours() >= 17
+  && !pages.some((p) => p.day === dayNumber(now) && new Date(p.rev).getHours() >= 5);
 
 // Counts a finished game, with its flowers, and the day's new sight on the third.
 // False if this game already counted today, or the goal was met before.

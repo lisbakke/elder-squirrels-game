@@ -8,7 +8,7 @@ export const TAKES = { knock: 5, grass: 5, snow: 5, leaves: 3, bird: 4, crickets
 const PITCH = { hazel: 0.94, walnut: 0.82, maple: 1.1, biscuit: 1, gravy: 0.88, dumpling: 1.12, yuzu: 1, mochi: 0.88, clover: 1.12, truffle: 0.8 };
 
 let ctx = null, effects, voices, village, timer = null;
-let playing = false, speaking = false, warmth = 0;
+let playing = false, warmth = 0;
 const files = {}, takes = {}, last = {}, due = {};
 
 const between = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -106,6 +106,7 @@ export const sfx = {
     voice(V.chitter, 1.12, 0.86, { notes: 6, volume: 0.13 });
   },
   bloom: () => { take('leaves', { volume: 0.14 }); tune([659, 784, 988, 1175], 0.11, 0.14); },
+  yoohoo: () => { voice(V.hum, 0, 1.3); voice(V.hum, 0.6, 1.02); }, // Sage, calling from across the village
   greet: (id, kind) => {
     const p = PITCH[id] ?? 1;
     if (kind === 'owl') take('owl', { volume: 0.2 });
@@ -115,10 +116,10 @@ export const sfx = {
 
 // ---------- the village around you ----------
 
-// Quieter while there is thinking to do, and nearly gone while somebody is reading aloud.
+// Quieter while there is thinking to do.
 function settle() {
   if (!ctx) return;
-  const level = !around() ? 0 : speaking ? 0.12 : playing ? 0.35 : 1;
+  const level = !around() ? 0 : playing ? 0.35 : 1;
   village.gain.setTargetAtTime(level, ctx.currentTime, 0.4);
   effects.gain.setTargetAtTime(store.settings.sound ? 1 : 0, ctx.currentTime, 0.02);
 }
@@ -164,19 +165,3 @@ function stir() {
   every('squirrel', 10, 22, 45, () => V.chitter(ctx, village, now + 0.05, between(0.85, 1.2), { notes: 4 + Math.floor(Math.random() * 5), volume: 0.045, lift: 0.01 }));
   if (warmth > 0.05) every('bubbles', 0, 3.7, 3.9, () => far('bubbles', 0.16 * warmth));
 }
-
-// ---------- reading aloud ----------
-
-export const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-let line = null;
-export function speak(text) {
-  if (!canSpeak) return;
-  speechSynthesis.cancel();
-  const mine = line = new SpeechSynthesisUtterance(text);
-  line.rate = 0.9;
-  line.onend = line.onerror = () => { if (line === mine) { speaking = false; settle(); } };
-  speaking = true;
-  settle();
-  speechSynthesis.speak(line);
-}
-export function hush() { if (canSpeak) speechSynthesis.cancel(); speaking = false; settle(); }
