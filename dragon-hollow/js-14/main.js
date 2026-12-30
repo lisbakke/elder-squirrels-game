@@ -7,13 +7,15 @@ import { STAGES, stageFor, gamesToGo, readyToGrow, newborn, favorite, worth, sti
 import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
 import { keepUpToDate, versionLabel } from './update.js';
 import { canAdd, startsFresh, steps, oneTap, add } from './homescreen.js';
+import { countPlays } from './plays.js';
 import fireword from './fireword.js';
 import trail from './trail.js';
 import hoards from './hoards.js';
 import fibber from './fibber.js';
+import chess from './chess.js';
 
 const $ = (id) => document.getElementById(id);
-const GAMES = [fireword, trail, hoards, fibber];
+const GAMES = [fireword, trail, hoards, fibber, chess];
 const WARMTH = 3; // different games it takes to hatch an egg
 const BY_HOST = Object.fromEntries(GAMES.map((g) => [g.host, g]));
 const LEVELS = ['Hatchling', 'Flyer', 'Fire-breather', 'Legendary'];
@@ -35,6 +37,7 @@ const PURRS = [['did a loop the loop and landed in a bush!', 'tried to breathe f
   'flew over the volcano this morning and brought you back a warm stone!', 'lit every lantern in the castle with one breath!', 'remembers being small enough to sit in a teacup!', 'lets the hatchlings slide down its tail!', 'bows its head, and all the crystals ring!', 'keeps watch over the nest at night, so Hazel can sleep!', 'can roar so loudly that the clouds move over!',
 ]];
 
+const plays = countPlays('dragon-hollow');
 let world, active = null, chat = 0;
 const pic = (id) => world.picture(id);
 const eggNow = () => (store.babies.length < BABIES.length ? store.babies.length : -1);
@@ -44,7 +47,7 @@ function refresh() {
   $('hello').textContent = hour < 12 ? 'Good morning!' : hour < 17 ? 'Good afternoon!' : 'Good evening!';
   const pal = kidOf(store.buddy);
   $('date').textContent = pal && pal.stage < 2 ? `${pal.name} is with you` : store.babies.length ? `${plural(store.babies.length, 'dragon')} hatched` : 'An egg is waiting';
-  // A game she has never finished comes first, then the four take turns.
+  // A game she has never finished comes first, then they all take turns.
   const egg = eggNow(), open = egg >= 0 ? GAMES.filter((g) => !store.warm.includes(g.id)) : GAMES;
   const next = open.find((g) => !store.played[g.id]) ?? open[(egg >= 0 ? store.babies.length : store.flowers) % open.length];
   $('warm').replaceChildren(...Array.from({ length: WARMTH }, (_, i) => el(`span.flame${i < store.warm.length ? '.lit' : ''}`)));
@@ -160,6 +163,7 @@ function play(game) {
   const ctx = {
     body, sfx, pic, state: run.state, level: run.level,
     // Catching a fibber: one more flower in the hollow, and a tally to be proud of.
+    chess: store.chess,
     caught: () => { store.flowers++; store.caught++; return store.caught; },
     save: () => { if (!over) { store.progress[game.id] = run; save(); } },
     goal: (t) => { goal.textContent = t; },
@@ -175,6 +179,7 @@ function play(game) {
     done: (text, won = true, stay = null) => {
       if (over) return;
       over = true;
+      plays.finish(game.id);
       delete store.progress[game.id];
       store.played[game.id] = [...new Set([...(store.played[game.id] ?? []), run.state.key])];
       const news = !store.warm.includes(game.id) && eggNow() >= 0;
@@ -196,12 +201,14 @@ function play(game) {
   document.body.classList.add('playing');
   world.paused = true;
   setPlaying(true);
+  plays.open(game.id);
   active = {};
   active = game.mount(ctx);
 }
 
 function leave() {
   active = null;
+  plays.leave();
   $('puzzle').replaceChildren();
   document.body.classList.remove('playing');
   world.paused = false;
@@ -396,7 +403,7 @@ function levelPicker(then) {
 function openSettings() {
   const set = store.settings, sound = (on, birds) => () => { set.sound = on; set.ambience = birds; save(); soundChanged(); if (on) sfx.good(); openSettings(); };
   sheet('Settings',
-    el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start.'),
+    el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start. Dragon Chess starts easy and finds your level by itself.'),
     el('h3', {}, 'My dragon'),
     store.ride !== null && el('p.fine', {}, `You are flying on ${kidOf(store.ride).name}. Pick a color to switch back.`),
     el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.ride === null && store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.ride === null && store.coat === id, onclick: () => { store.coat = id; sfx.tap(); mountUp(null); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
@@ -442,7 +449,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && world) world.last = performance.now(); });
 
 function welcome() {
-  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Four dragons here love word games. Play any three to hatch the egg in the nest. Tap to fly, drag to look around, and pinch to zoom. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
+  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'The dragons here love puzzles. Play any three games to hatch the egg in the nest. Tap to fly, drag to look around, and pinch to zoom. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
 }
 
 async function start() {

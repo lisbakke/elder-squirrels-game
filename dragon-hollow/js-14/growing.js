@@ -9,9 +9,9 @@ export const stageFor = (games) => GROWS_AT.filter((n) => games >= n).length;
 export const gamesToGo = (kid) => (GROWS_AT[stageFor(kid.games)] ?? kid.games) - kid.games;
 export const readyToGrow = (list) => list.filter((kid) => stageFor(kid.games) > kid.stage);
 
-// Each has a favorite game, always the same one, and they are shared out evenly.
-const GAME_IDS = ['word', 'trail', 'hoards', 'fibs'];
-export const favorite = (i) => GAME_IDS[(i + Math.floor(i / 4)) % 4];
+// Each has a favorite game, always the same one. Chess came later, so only a few of the last to hatch love that.
+const GAME_IDS = ['word', 'trail', 'hoards', 'fibs'], CHESS_FANS = [18, 20, 23];
+export const favorite = (i) => CHESS_FANS.includes(i) ? 'chess' : GAME_IDS[(i + Math.floor(i / 4)) % 4];
 export const worth = (kid, game) => (favorite(kid.i) === game ? 2 : 1);
 export const stillGrowing = (list) => list.filter((kid) => kid.stage < 2);
 

@@ -46,6 +46,7 @@ function wing(side, color, bone) {
 }
 
 const HORNS = {
+  none: () => {},
   curved: (s, c) => { for (const k of [-1, 1]) s.add(cone(0.1, 0.32, 10), c, [k * 0.25, 0.47, -0.1], 1, [-0.45, 0, -k * 0.25]).add(cone(0.065, 0.24, 9), c, [k * 0.3, 0.62, -0.24], 1, [-1.1, 0, -k * 0.2]); },
   stubby: (s, c) => { for (const k of [-1, 1]) s.add(cone(0.11, 0.22, 10), c, [k * 0.22, 0.46, -0.02], 1, [-0.2, 0, -k * 0.3]); },
   tall: (s, c) => { for (const k of [-1, 1]) s.add(cone(0.09, 0.56, 10), c, [k * 0.24, 0.58, -0.12], 1, [-0.4, 0, -k * 0.35]); },
@@ -94,6 +95,10 @@ export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b',
     head.add(dome(0.4), '#b98246', [0, 0.3, -0.03], [1.04, 0.86, 1.04]).add(ring(0.405, 0.035, Math.PI * 2, 20), '#7a4e2a', [0, 0.33, -0.03], [1.03, 1.03, 1], [HALF, 0, 0]);
     for (const k of [-1, 1]) head.add(ball(0.3, 14, 8), '#a06c36', [0, 0.32, k > 0 ? 0.34 : -0.4], [0.95, 0.13, 0.75], [k * 0.22, 0, 0]).add(ball(0.17, 10, 8), '#a06c36', [k * 0.2, 0.6, -0.03], [1.05, 0.35, 0.8], [0, 0, -k * 0.5]).add(ball(0.075, 8, 6), '#e8484f', [k * 0.08, 0.7, -0.03], [1.15, 0.75, 0.6]);
   }
+  if (extra === 'rook') { // the top of a castle tower, like the chess piece
+    head.add(cyl(0.3, 0.34, 0.24, 16), '#fff6e2', [0, 0.52, -0.02]).add(cyl(0.38, 0.32, 0.1, 16), '#fff6e2', [0, 0.68, -0.02]).add(ring(0.335, 0.03, Math.PI * 2, 20), '#d9b98a', [0, 0.44, -0.02], 1, [HALF, 0, 0]);
+    for (let i = 0; i < 6; i++) head.add(brick(0.17, 0.17, 0.12, 0.03), '#fff6e2', [Math.sin(i * 1.047) * 0.32, 0.8, -0.02 + Math.cos(i * 1.047) * 0.32], 1, [0, i * 1.047, 0]);
+  }
   if (extra === 'crown') { head.add(cyl(0.24, 0.22, 0.13, 14), '#ffc935', [0, 0.52, 0.02]); for (let i = 0; i < 5; i++) head.add(cone(0.06, 0.17, 6), '#ffc935', [Math.cos(i * 1.257 + 0.3) * 0.2, 0.64, 0.02 + Math.sin(i * 1.257 + 0.3) * 0.2]); head.add(ball(0.045, 8, 6), '#e0637a', [0, 0.53, 0.25]); }
   const headGroup = head.mesh();
   headGroup.position.set(0, 1.3, 0.14);
@@ -136,6 +141,7 @@ export const cast = {
   moss: () => dragon({ skin: '#5fae58', belly: '#eef3bd', wings: '#c5df63', horns: 'leafy', iris: '#f0a53a', extra: 'flower', spots: '#8fce5f' }),
   opal: () => dragon({ skin: '#8f78dc', belly: '#fbe3f6', wings: '#f7a8cf', horns: 'tall', iris: '#5fd0d6', extra: 'specs' }),
   fable: () => dragon({ skin: '#2fa8a0', belly: '#fdeec4', wings: '#ffd75e', horns: 'stubby', iris: '#e58a3a', extra: 'sleuth' }),
+  rook: () => dragon({ skin: '#4f7fd0', belly: '#f3ecff', wings: '#ff8f6b', horns: 'none', iris: '#ffc93d', extra: 'rook' }),
   hazel: () => squirrel({ fur: '#a9583a', brow: '#fff7ea', glasses: true, hat: 'bow', wear: { kind: 'shawl', color: '#9b6bb8', trim: '#f4d6ff' } }),
   walnut: () => squirrel({ fur: '#8f8b92', light: '#f3efea', brow: '#ffffff', whiskers: true, hat: 'cap', wear: { kind: 'vest', color: '#3f7f6b', trim: '#e85d4a' } }),
 };
@@ -216,6 +222,17 @@ export function hoard(s, p, turn) {
     gem(0.55, 0.92, 0.62, '#e0637a'); gem(-0.65, 0.86, 0.6, '#5fd0a6'); gem(0, 1.1, 0.2, '#7fb8f0'); gem(1.25, 0.6, 0.85, '#b58be0');
     s.at([-1.2, 0.2, 0.75], 0.4, 1, () => s.add(brick(0.95, 0.55, 0.62, 0.07), '#8a5a3c', [0, 0.28, 0]).add(cyl(0.31, 0.31, 0.95, 14), '#a5703f', [0, 0.72, -0.2], [1, 1, 1], [0, 0, HALF]).add(brick(0.8, 0.12, 0.46, 0.04), '#ffc935', [0, 0.57, 0.02]).add(brick(0.16, 0.2, 0.05, 0.02), '#ffc935', [0, 0.4, 0.32]));
     s.add(cyl(0.2, 0.06, 0.28, 12), '#ffd75e', [0.2, 1.45, -0.35]).add(cyl(0.05, 0.05, 0.2, 8), '#ffd75e', [0.2, 1.25, -0.35]);
+  });
+}
+// A corner of a giant chessboard, with a few pieces left standing on it.
+export function chessmen(s, p, turn) {
+  const pale = '#fff6e2', dark = '#6b4fc0';
+  const foot = (x, z, c) => s.add(cyl(0.2, 0.25, 0.12, 14), c, [x, 0.24, z]).add(cyl(0.09, 0.17, 0.4, 12), c, [x, 0.48, z]);
+  s.at(p, turn, 1, () => {
+    for (let i = 0; i < 9; i++) s.add(brick(0.6, 0.18, 0.6, 0.04), i % 2 ? pale : '#a78fe0', [(i % 3) * 0.6 - 0.6, 0.09, Math.floor(i / 3) * 0.6 - 0.6]);
+    foot(0.6, 0.6, pale); s.add(ball(0.17, 12, 9), pale, [0.6, 0.78, 0.6]);
+    foot(-0.6, 0, pale); s.add(cyl(0.22, 0.16, 0.2, 12), pale, [-0.6, 0.75, 0]); for (let i = 0; i < 4; i++) s.add(brick(0.12, 0.12, 0.1, 0.02), pale, [-0.6 + Math.sin(i * HALF) * 0.16, 0.9, Math.cos(i * HALF) * 0.16], 1, [0, i * HALF, 0]);
+    foot(0, -0.6, dark); s.add(cyl(0.21, 0.11, 0.4, 12), dark, [0, 0.82, -0.6]).add(brick(0.09, 0.3, 0.08, 0.02), '#ffc935', [0, 1.18, -0.6]).add(brick(0.24, 0.09, 0.08, 0.02), '#ffc935', [0, 1.2, -0.6]);
   });
 }
 export function lavaPool(s, p, r) {

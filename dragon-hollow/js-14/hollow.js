@@ -16,6 +16,7 @@ const FOLK = {
   moss: { name: 'Moss', at: [-6.6, 0.3], face: 0.4, size: 1.2 },
   opal: { name: 'Opal', at: [5.6, 3.5], face: -0.4, size: 1.2 },
   fable: { name: 'Fable', at: [-5.2, 4.6], face: 0.5, size: 1.2 },
+  rook: { name: 'Rook', at: [4.2, 7.3], face: -0.45, size: 1.2 },
   hazel: { name: 'Hazel', at: [-2.5, 0], face: 0.35, size: 1 },
   walnut: { name: 'Walnut', at: [-2.5, 9.6], face: 0.45, size: 1 },
 };
@@ -50,6 +51,7 @@ export class Hollow extends World {
     D.castle(s, [-5.4, 0, -7.6], 0.3); block(-5.4, -7.6, 2.4);
     D.lavaPool(s, [7.8, 0, -7.2], 3); block(7.8, -7.2, 3.6);
     D.hoard(s, [8.8, 0, 2.2], -0.4); block(8.8, 2.2, 2);
+    D.chessmen(s, [6.6, 0, 6.6], -0.45); block(6.6, 6.6, 1.1);
     D.arch(s, [0, 0, 11.4]); block(-1.15, 11.4, 0.5); block(1.15, 11.4, 0.5);
     for (const [x, z, k, c] of [[-7.6, 6, 0.75, ['#7fe3e8', '#b9f3f2']], [11.9, -1.6, 0.8, ['#d59bf2', '#f3cbff']], [9.6, 8.2, 0.7, ['#ff9fc0', '#ffd0df']], [-3.6, -11.4, 0.7, ['#ffd75e', '#fff0a8']]]) { D.crystals(s, [x, 0, z], k, c); block(x, z, k * 1.2); }
     M.landmarks[10].build && s.at([-10.4, 0, 6.8], 0, 1, () => M.landmarks[10].build(s)); block(-10.4, 6.8, 1.7);

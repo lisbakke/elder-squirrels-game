@@ -1,6 +1,7 @@
 // Everything Dragon Hollow remembers, in this browser, under its own name.
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
 import { raise, repace, PACE } from './growing.js';
+import { START } from './chess-logic.js';
 
 const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
@@ -15,6 +16,7 @@ const fresh = () => ({
   babies: [],     // { i, name, games, stage }, in hatching order (see growing.js)
   flowers: 0,
   caught: 0,      // fibbing dragons found out
+  chess: { rating: START, solved: 0, seen: [] }, // how good she is getting, and the puzzles she has had
   settings: { sound: true, ambience: true },
 });
 
