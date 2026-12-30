@@ -19,10 +19,12 @@ import hoards from './hoards.js';
 import fibber from './fibber.js';
 import chess from './chess.js';
 import books from './books.js';
+import runes from './runes.js';
+import sky from './sky.js';
 import { PLACES, placeOf, isOpen, readyPlace, sealsLeft } from './places.js';
 
 const $ = (id) => document.getElementById(id);
-const GAMES = [fireword, trail, hoards, fibber, chess, books]; // one with a `place` is a secret until that place opens
+const GAMES = [fireword, trail, hoards, fibber, chess, books, runes, sky]; // one with a `place` is a secret until that place opens
 const openGamesNow = () => GAMES.filter((g) => isOpen(g, store));
 const BY_HOST = Object.fromEntries(GAMES.map((g) => [g.host, g]));
 const LEVELS = ['Hatchling', 'Flyer', 'Fire-breather', 'Legendary'];
@@ -69,6 +71,7 @@ function refresh() {
   $('next').onclick = () => { wake(); sfx.tap(); if (pick) openEggs(); else go(next.host); };
   for (const [id, label] of Object.entries(world.labels)) label.classList.toggle('calling', !pick && id === next.host);
   placeEgg();
+  world.lightPlaces(Object.fromEntries(PLACES.map((p) => [p.id, p.seals(store).map((s) => s.done)])));
 }
 
 const eggLine = (i) => {
@@ -277,9 +280,9 @@ const quick = (label, then) => el('button.small', { type: 'button', onclick: () 
 
 // ---------- the locked places ----------
 
-const seals = (place) => el('ul.seals', {}, place.seals(store).map((s) => el(`li${s.done ? '.did' : ''}`, {}, s.name)));
+const seals = (place) => el(`ul.seals${place.named ? '.named' : ''}`, {}, place.seals(store).map((s) => el(`li${s.done ? '.did' : ''}`, {}, s.name)));
 function knock(place) {
-  talk({ face: 'mark', name: place.name, text: place.locked, more: [el('h3', {}, place.deed), seals(place), el('details.fine', {}, el('summary', {}, 'What makes a game perfect?'), el('ul.perfect', {}, GAMES.filter((g) => !g.place).map((g) => el('li', {}, PERFECT[g.id]))))], yes: 'I will be back!', then: refresh });
+  talk({ face: 'mark', name: place.name, text: place.locked, more: [el('h3', {}, place.deed), seals(place), place.perfect && el('details.fine', {}, el('summary', {}, 'What makes a game perfect?'), el('ul.perfect', {}, GAMES.filter((g) => !g.place).map((g) => el('li', {}, PERFECT[g.id]))))].filter(Boolean), yes: 'I will be back!', then: refresh });
 }
 // It opens while she watches. If the page closes first, it happens next time.
 function openUp(place) {
@@ -296,12 +299,13 @@ function openUp(place) {
   world.focusPlace(place.id);
   sfx.opens();
 }
-// Once, for somebody who was here before there were locked places.
+// Each is pointed out once, one at a time.
 function tellPlaces() {
-  store.placesTold = true;
+  const place = PLACES[store.placesTold++], another = store.opened.length || store.placesTold > 1;
   save();
-  world.focusPlace(PLACES[0].id);
-  talk({ face: 'mark', name: 'What is that?', text: 'Something is poking out of the pond by the path, and it has a strange mark on it. It looks locked. Fly over and see!', yes: 'I will find out!', then: settle });
+  if (store.opened.includes(place.id)) { settle(); return; }
+  world.focusPlace(place.id, true);
+  talk({ face: 'mark', name: another ? 'Another locked place!' : 'What is that?', text: place.spotted, yes: 'I will find out!', then: settle });
 }
 
 // ---------- the village and the cave ----------
@@ -325,7 +329,7 @@ function play(game, helper = null) {
   let over = false, next = null, timer;
   const body = el('div.body'), goal = el('p.goal'), note = el('p.note', { role: 'status' }), progress = el('span.progress');
   const ctx = {
-    body, sfx, pic, state: run.state, level: run.level,
+    body, sfx, pic, me: pic(store.ride === null ? 'coat-' + store.coat : 'baby' + store.ride), state: run.state, level: run.level,
     // Catching a fibber: one more flower in the hollow, and a tally to be proud of.
     chess: store.chess,
     caught: () => { store.flowers++; store.caught++; return store.caught; },
@@ -478,7 +482,7 @@ function settle() {
   else if (readyPlace(store)) openUp(readyPlace(store));
   else if (needsBuddy()) chooseBuddy();
   else if (needsEgg()) openEggs();
-  else if (!store.placesTold) tellPlaces();
+  else if (store.placesTold < PLACES.length) tellPlaces();
 }
 const needsEgg = () => store.egg === null && unhatched(store).length > 0;
 
@@ -796,7 +800,7 @@ async function start() {
   if (isReady(store.egg, store)) hatch(); // the page closed just before an egg hatched
   else if (!store.met) welcome();
   else if (growingIsNews) tellGrowing();
-  else if (readyToGrow(store.babies).length || !store.eggsTold || !store.placesTold || readyPlace(store) || needsEgg() || needsBuddy() || nextPart(store, true) || (!(store.rideTold && store.powersTold) && store.babies.some((b) => b.stage === 2))) settle(); // the page closed before these were told
+  else if (readyToGrow(store.babies).length || !store.eggsTold || store.placesTold < PLACES.length || readyPlace(store) || needsEgg() || needsBuddy() || nextPart(store, true) || (!(store.rideTold && store.powersTold) && store.babies.some((b) => b.stage === 2))) settle(); // the page closed before these were told
   else try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it was only a request */ }
   const busy = () => active || world.hatching || world.opening || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
   keepUpToDate(() => !busy(), () => Promise.resolve());

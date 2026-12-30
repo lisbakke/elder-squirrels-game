@@ -23,6 +23,8 @@ export const PERFECT = {
   fibs: 'Catch the fibber and the treasure on the first guess, with no hint',
   chess: 'Solve all five chess puzzles on the first try',
   books: 'Dry out a Drowned Book with no hint',
+  runes: 'Open all three Rune Doors with no hint and no wrong push',
+  sky: 'Fly a Sky Path with no hint',
 };
 
 // A Legendary egg also asks for perfect games, played at the Legendary level. Each asks for its own mix.

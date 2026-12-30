@@ -2,7 +2,7 @@
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
 import { raise, repace, PACE } from './growing.js';
 import { carryOver } from './eggs.js';
-import { countPerfects } from './places.js';
+import { countPerfects, PLACES } from './places.js';
 import { freshStory } from './story.js';
 import { START } from './chess-logic.js';
 
@@ -28,7 +28,7 @@ const fresh = () => ({
   caught: 0,      // fibbing dragons found out
   perfects: {},   // game id -> perfect games ever, for the deeds that open the locked places
   opened: [],     // the locked places that have opened, by id (see places.js)
-  placesTold: true, // has she heard that there are locked places?
+  placesTold: PLACES.length, // how many of the locked places she has been told about, in order
   chess: { rating: START, solved: 0, seen: [], met: {} }, // how good she is getting, the puzzles she has had, and how often she met each idea
   story: freshStory(), // how much of the hollow's story she has heard (see story.js)
   settings: { sound: true, ambience: true },
@@ -46,7 +46,9 @@ if (saved && saved.pace !== PACE) store.babies = repace(store.babies);
 store.pace = PACE;
 if (saved && !saved.heat) carryOver(store, saved.warm?.length ?? 0);
 delete store.warm;
-if (saved && !saved.perfects) Object.assign(store, { perfects: countPerfects(saved.quests), placesTold: !saved.met });
+if (saved && !saved.perfects) Object.assign(store, { perfects: countPerfects(saved.quests), placesTold: saved.met ? 0 : PLACES.length });
+if (saved?.placesTold === true) store.placesTold = 1; // from when there was only one
+if (saved?.placesTold === false) store.placesTold = 0;
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* play on without saving */ }
 }
