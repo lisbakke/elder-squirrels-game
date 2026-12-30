@@ -53,6 +53,8 @@ export class World {
     this.camera = new T.PerspectiveCamera(38, 1, 0.5, 120);
     this.look = new T.Vector3(0, 0, 4);
     this.dist = 1;
+    this.zoom = 1; // how far out the view is when nobody is being looked at
+    this.thumb = 58;
     this.sink = 1;
     this.focusOn = null;
     this.blocks = [];
@@ -422,7 +424,7 @@ export class World {
   tap(x, y) {
     if (this.focusOn || this.paused) return;
     // Generous targets: anyone within a thumb's width counts.
-    let best = null, bestD = 58;
+    let best = null, bestD = this.thumb;
     for (const who of Object.values(this.people)) {
       const p = who.group.getWorldPosition(new T.Vector3());
       p.y += 0.7;
@@ -552,7 +554,7 @@ export class World {
     const k = snap ? 1 : 1 - Math.exp(-dt * 2.4);
     this.look.x += (aim.x - this.look.x) * k;
     this.look.z += (aim.z - this.look.z) * k;
-    this.dist += ((this.focusOn?.zoom ?? 1) - this.dist) * k;
+    this.dist += ((this.focusOn?.zoom ?? this.zoom) - this.dist) * k;
     const d = this.dist * this.reach;
     this.camera.position.set(this.look.x, 9.2 * d, this.look.z + 12.4 * d);
     // On a phone the speech card fills the lower half, so aim below the subject.

@@ -65,15 +65,24 @@ function makeLabels() {
   }
 }
 
+// Zoomed out, the names shrink, and one that would cover another steps aside until there is room.
 function placeLabels() {
+  const far = world.dist > 1.1 && !world.focusOn, scale = far ? Math.max(0.7, 1 / world.dist) : 1, taken = [];
   for (const [id, label] of Object.entries(world.labels)) {
     const g = world.people[id]?.group;
     if (!g) continue;
     const p = g.position.clone();
     p.y += g.userData.height + 0.3;
     const s = world.screenOf(p);
-    label.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
-    label.classList.toggle('hidden', !s.shown || !!world.focusOn);
+    let shown = s.shown && !world.focusOn;
+    if (shown && far) {
+      label.wide ??= label.textContent.length * 9 + 24;
+      const w = label.wide * scale, h = 26 * scale;
+      shown = taken.every(([x, y, u]) => Math.abs(x - s.x) > (u + w) / 2 || Math.abs(y - s.y) > h);
+      if (shown) taken.push([s.x, s.y, w]);
+    }
+    label.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%) scale(${scale})`;
+    label.classList.toggle('hidden', !shown);
   }
 }
 
@@ -245,7 +254,6 @@ function growUp() {
     if (stage === 2) { store.rideTold = true; save(); }
   };
   document.body.classList.add('watching');
-  if (!who) { news(); return; } // it lives out of sight, now that the hollow is crowded
   world.focus(who.group.position, stage === 2 ? 1 : 0.66);
   sfx.grow(stage);
   world.grow(kid.i, stage, news);
@@ -434,7 +442,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && world) world.last = performance.now(); });
 
 function welcome() {
-  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Four dragons here love word games. Play any three to hatch the egg in the nest. Tap to fly, and drag to look around. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
+  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Four dragons here love word games. Play any three to hatch the egg in the nest. Tap to fly, drag to look around, and pinch to zoom. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
 }
 
 async function start() {

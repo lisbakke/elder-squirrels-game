@@ -3,6 +3,8 @@
 * { touch-action: manipulation; } /* no zooming on a double tap */
 body { background: #c3b8f2; }
 #world { touch-action: none; cursor: grab; }
+#top, #panel { touch-action: none; } /* a pinch that starts here must not zoom the page */
+.label { transform-origin: 50% 100%; }
 #loading { background: #c3b8f2; }
 #puzzle { background: #cbbff5; }
 .label.tiny { font-size: 15px; padding: 0 9px; border-radius: 11px; }

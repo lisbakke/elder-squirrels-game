@@ -26,6 +26,8 @@ const ROOM = 1.6, SIZE = [0.55, 0.78, 1];
 export class Hollow extends World {
   constructor(canvas, { flowers, coat, ride, buddy, babies, next }) {
     super(canvas, { flowers, landmarkCount: 0 });
+    this.camera.far = 300; // zoomed out, the hills are a long way off
+    this.camera.updateProjectionMatrix();
     this.setMount(coat, ride);
     this.setBabies(babies, buddy);
     this.setEgg(next);
@@ -116,7 +118,6 @@ export class Hollow extends World {
   }
 
   // Little dragons live all over the hollow, and take more room as they grow.
-  // When it gets crowded, the newest ones stay in sight.
   // The one coming along stays by the player, and its own place is kept for it.
   setBabies(list, buddy = null) {
     const me = this.player.position, was = this.people['baby' + buddy]?.group.position.clone();
@@ -124,13 +125,12 @@ export class Hollow extends World {
     for (const id of Object.keys(this.people)) if (id.startsWith('baby')) { this.scene.remove(this.people[id].group); delete this.people[id]; }
     this.stages = Object.fromEntries(list.map((b) => [b.i, b.stage]));
     this.bodies = [];
-    let space = 14; // a grown dragon fills nearly the space of two
-    const crowd = [...list].reverse().filter((b) => b.i === buddy || (space -= b.stage === 2 ? 1.75 : 1) >= 0).reverse(), taken = [];
-    crowd.forEach(({ i, name, stage }) => {
+    const taken = [];
+    list.forEach(({ i, name, stage }) => {
       const r = rng('home' + i), g = baby(i, stage), room = ROOM; // enough to grow up in, so nobody ever has to move
       let at = [0, 6], most = -9;
-      for (let k = 0; k < 300; k++) {
-        const a = r() * Math.PI * 2, d = 3.4 + r() * 8.4, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95 + 1;
+      for (let k = 0; k < 600; k++) {
+        const a = r() * Math.PI * 2, d = 3.4 + Math.sqrt(r()) * 9.6, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95 + 1;
         if (!this.isFree(x, z, 0.35 + room * 0.65) || this.onPath(x, z)) continue;
         const gap = Math.min(0, ...taken.map(([u, v, s]) => Math.hypot(u - x, v - z) - s - room))
           - Object.values(FOLK).filter((f) => Math.abs(f.at[0] - x) < 1.9 && z > f.at[1] && z - f.at[1] < 4.6).length; // not in front of a host
@@ -250,17 +250,36 @@ export class Hollow extends World {
   }
 
   // A tap flies there. A drag slides the view, with the ground staying under the finger.
+  // Two fingers zoom, and the ground stays under them too.
   listen() {
-    const c = this.canvas;
-    let grip = null;
+    const c = this.canvas, fingers = new Map();
+    let grip = null, pinch = null;
+    const hold = (id, x, y, dragging) => { grip = { id, x, y, at: this.ground({ clientX: x, clientY: y }), dragging }; };
+    const spread = () => {
+      const [a, b] = [...fingers.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+    };
     c.addEventListener('pointerdown', (e) => {
-      if (grip || this.focusOn || this.paused) return;
-      grip = { id: e.pointerId, x: e.clientX, y: e.clientY, at: this.ground(e), dragging: false };
+      if (fingers.size > 1 || this.focusOn || this.paused) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.glide = null;
       c.setPointerCapture(e.pointerId);
+      if (fingers.size === 1) { hold(e.pointerId, e.clientX, e.clientY, false); return; }
+      const s = spread();
+      grip = null;
+      pinch = { zoom: this.zoom, gap: s.gap, at: this.ground({ clientX: s.x, clientY: s.y }) };
     });
     c.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== grip?.id || this.focusOn || this.paused) return;
+      const finger = fingers.get(e.pointerId);
+      if (!finger) return;
+      finger.x = e.clientX; finger.y = e.clientY;
+      if (this.focusOn || this.paused) return;
+      if (pinch) {
+        const s = spread();
+        this.zoomTo((pinch.zoom * pinch.gap) / s.gap, s.x, s.y, pinch.at);
+        return;
+      }
+      if (e.pointerId !== grip?.id) return;
       if (!grip.dragging) {
         if (Math.hypot(e.clientX - grip.x, e.clientY - grip.y) < 12) return;
         grip.dragging = true;
@@ -275,35 +294,82 @@ export class Hollow extends World {
       grip.t = e.timeStamp;
     });
     const end = (e) => {
-      if (e.pointerId !== grip?.id) return;
+      if (!fingers.delete(e.pointerId)) return;
+      if (pinch) { // the finger that stays goes on dragging, and never counts as a tap
+        pinch = null;
+        for (const [id, f] of fingers) hold(id, f.x, f.y, true);
+        return;
+      }
       const g = grip;
       grip = null;
       c.style.cursor = '';
-      if (e.type === 'pointercancel') return;
+      if (e.type !== 'pointerup' || !g) return;
       if (!g.dragging) this.tap(e.clientX, e.clientY);
       else if (g.speed && !calm && e.timeStamp - g.t < 80) this.glide = g.speed.map((v) => Math.max(-14, Math.min(14, v)));
     };
-    c.addEventListener('pointerup', end);
-    c.addEventListener('pointercancel', end);
+    for (const what of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(what, end);
+    // Safari has its own pinch for the whole page. It must not join in.
+    c.addEventListener('gesturestart', (e) => e.preventDefault());
+    // On a computer: the wheel, or a pinch on the trackpad.
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.focusOn || this.paused || fingers.size) return;
+      this.glide = null;
+      const turn = e.deltaY * (e.deltaMode ? 20 : 1) * (e.ctrlKey ? 0.01 : 0.0015);
+      this.zoomTo(this.zoom * Math.exp(Math.max(-0.3, Math.min(0.3, turn))), e.clientX, e.clientY, this.ground(e));
+    }, { passive: false });
   }
+  // Far enough out to fit the whole hollow on this screen, whatever its shape.
+  get farthest() { return Math.max(13.8 / (0.344 * this.camera.aspect) + 9, 34) / (15.44 * this.reach); }
+  // `at` is the spot on the ground that stays under (x, y).
+  zoomTo(zoom, x, y, at) {
+    this.zoom = Math.max(0.55, Math.min(this.farthest, zoom));
+    if (this.path.length && !this.pan) { this.dist = this.zoom; return; } // in flight, the view stays with her
+    this.pan = this.inside(this.look);
+    this.moveCamera(0, true);
+    this.camera.updateMatrixWorld();
+    const now = this.ground({ clientX: x, clientY: y });
+    if (now && at) { this.pan = this.inside(this.look.clone().add(at).sub(now)); this.moveCamera(0, true); }
+  }
+  resize() {
+    super.resize();
+    this.zoom = Math.min(this.zoom, this.farthest);
+  }
+  // The farther out, the closer the view keeps to the middle, so it is never mostly empty meadow.
+  // A wide screen keeps some slack, because the panel covers part of the hollow there.
   inside(p) {
-    const far = Math.hypot(p.x, p.z), k = far > 12.5 ? 12.5 / far : 1;
+    const most = 12.5 * Math.min(1, Math.max(this.camera.aspect > 1 ? 0.4 : 0.04, (this.farthest - this.zoom) / Math.max(0.1, this.farthest - 1)));
+    const far = Math.hypot(p.x, p.z), k = far > most ? most / far : 1;
     return new T.Vector3(p.x * k, 0, p.z * k);
   }
   // Going somewhere, or talking to somebody, brings the view back to the player.
   walkTo(...where) { this.pan = this.glide = null; this.waiting = false; this.around(() => super.walkTo(...where)); }
   focus(point, zoom) { this.pan = this.glide = null; super.focus(point, zoom); }
   moveCamera(dt, snap) {
-    if (!this.pan || this.focusOn) return super.moveCamera(dt, snap);
-    if (this.glide) {
+    this.aimCamera(dt, snap);
+    // It also rises as it moves out, so that dragons do not hide behind each other.
+    if (this.dist > 1.01) {
+      const rise = Math.min(1, (this.dist - 1) / Math.max(0.1, this.farthest - 1)), up = 0.638 + rise * 0.36, d = this.dist * this.reach;
+      this.camera.position.set(this.look.x, 15.44 * d * Math.sin(up), this.look.z + 15.44 * d * Math.cos(up));
+      this.camera.lookAt(this.look.x, 0.9, this.look.z + this.sink * d);
+    }
+    // From farther out, the haze and the shadows have to reach farther, and a thumb covers more.
+    const out = Math.max(1, this.dist), sun = this.sun.shadow.camera, wide = Math.min(24, 13 * out);
+    this.scene.fog.near = 32 * out; this.scene.fog.far = 90 * out;
+    this.thumb = Math.max(26, 58 / out);
+    if (Math.abs(sun.right - wide) > 0.5 || (out === 1 && sun.right !== 13)) { sun.left = sun.bottom = -wide; sun.right = sun.top = wide; sun.updateProjectionMatrix(); }
+  }
+  aimCamera(dt, snap) {
+    if (this.focusOn || (!this.pan && this.zoom <= 1)) return super.moveCamera(dt, snap);
+    const me = this.player;
+    if (this.pan && this.glide) {
       this.pan = this.inside(this.pan.add(new T.Vector3(this.glide[0] * dt, 0, this.glide[1] * dt)));
       this.glide = this.glide.map((v) => v * Math.exp(-dt * 5));
       if (Math.hypot(...this.glide) < 0.05) this.glide = null;
     }
-    this.look.x = this.pan.x; this.look.z = this.pan.z;
+    if (this.pan) { this.look.x = this.pan.x; this.look.z = this.pan.z; }
     // The camera follows whatever stands where the player does, so let it follow the view instead.
-    const me = this.player;
-    this.player = { position: this.pan };
+    this.player = { position: this.pan ?? this.inside(me.position) };
     super.moveCamera(dt, snap);
     this.player = me;
   }

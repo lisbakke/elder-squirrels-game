@@ -1,6 +1,6 @@
 // Everything Dragon Hollow remembers, in this browser, under its own name.
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
-import { raise } from './growing.js';
+import { raise, repace, PACE } from './growing.js';
 
 const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
@@ -24,6 +24,8 @@ export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ..
 // Somebody whose dragons hatched before they could grow deserves to be told.
 export const growingIsNews = store.babies.some((b) => b.games === undefined);
 store.babies = raise(store.babies, store.warm.length);
+if (saved && saved.pace !== PACE) store.babies = repace(store.babies);
+store.pace = PACE;
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* play on without saving */ }
 }
