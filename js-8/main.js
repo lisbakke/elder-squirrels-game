@@ -3,10 +3,11 @@ import { World } from './world.js';
 import { el, rng, dayNumber, clamp } from './util.js';
 import { store, save, levelFor, recordResult, tooEasy, keepProgress } from './store.js';
 import { GOAL, played, suggestion, count, nextTurn, progressKey, sageCalls } from './daily.js';
-import { sfx, wake, speak, hush, canSpeak, setPlaying, soundChanged, nearSpring } from './sound.js';
+import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
 import { keepUpToDate, versionLabel } from './update.js';
 import { copied } from './keepsafe.js';
 import { diary } from './diary.js';
+import { countPlays } from './plays.js';
 import acorns from './puzzles/acorns.js';
 import pairs from './puzzles/pairs.js';
 import crossword from './puzzles/crossword.js';
@@ -35,6 +36,7 @@ const CHATTER = {
   hazel: 'It is lovely to see you, dear. What shall we do?',
 };
 
+const plays = countPlays('elder-squirrels');
 let world, art, active = null;
 let calling = false, notNow = false, nextCall = 0, room = null; // Sage's evening call
 
@@ -121,10 +123,10 @@ function meet(game, who = game.host) {
 }
 
 function talk({ face, name, text, yes, no, then, other, extra, choices = [] }) {
-  const close = () => { hush(); $('talk').close(); world.focus(null); document.body.classList.remove('watching'); };
+  const close = () => { $('talk').close(); world.focus(null); document.body.classList.remove('watching'); };
   document.body.classList.add('watching');
   $('talk').replaceChildren(
-    el('img.face', { src: art[face], alt: '' }), el('h2', { tabIndex: -1, autofocus: true }, name), el('p', {}, text), ear(() => text),
+    el('img.face', { src: art[face], alt: '' }), el('h2', { tabIndex: -1, autofocus: true }, name), el('p', {}, text),
     el('div.shelf', { onclick: (e) => { if (e.target.closest('.pick')) { wake(); sfx.tap(); close(); } } }, choices),
     el('div.answers', {},
       yes && el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); close(); then?.(); } }, yes),
@@ -133,8 +135,6 @@ function talk({ face, name, text, yes, no, then, other, extra, choices = [] }) {
   );
   $('talk').showModal();
 }
-
-const ear = (words) => canSpeak && el('button.small.ear', { type: 'button', onclick: () => speak(words()) }, 'Read to me');
 
 // A villager with one game offers it. One with several lets you choose.
 function onPerson(who) {
@@ -186,7 +186,7 @@ function play(game) {
     store.freePlays++;
     run = { hints: 0, slips: 0, state: game.create(levelFor(game.id), rng(`free:${game.id}:${store.freePlays}`), nextTurn(store, dayNumber(), game.id)) };
   }
-  let over = false, won = false, sayTimer;
+  let over = false, won = false, told = false, sayTimer;
   const body = el('div.body'), goal = el('p.goal'), note = el('p.note', { role: 'status' }), progress = el('span.progress');
   const persist = () => { if (!over) keepProgress(key, run); };
   const ctx = {
@@ -203,6 +203,8 @@ function play(game) {
     },
     // For a game with no clear end: it counts now, and the golden acorn is waiting on the way out.
     count: () => {
+      if (!told) plays.finish(game.id);
+      told = true;
       if (count(store, dayNumber(), game.id)) won = true;
       save();
     },
@@ -221,11 +223,12 @@ function play(game) {
   $('puzzle').onpointerdown = () => note.classList.remove('show');
   $('puzzle').replaceChildren(
     el('header', {}, el('button.small', { type: 'button', onclick: () => { if (won && !over) finish(game, won); else leave(game === remember); } }, 'Village'), el('div.what', {}, el('h1', {}, game.title), progress), hint),
-    el('div.asks', {}, goal, ear(() => goal.textContent)), note, body,
+    el('div.asks', {}, goal), note, body,
   );
   document.body.classList.add('playing');
   world.paused = true;
   setPlaying(true);
+  plays.open(game.id);
   active = {};
   active = game.mount(ctx);
   $('puzzle').scrollTop = 0;
@@ -234,8 +237,8 @@ function play(game) {
 // `later`: walked away from Sage without writing. The button moves on, until the next game or visit.
 function leave(later = false) {
   notNow = later;
-  hush();
   active = null;
+  plays.leave();
   $('puzzle').replaceChildren();
   document.body.classList.remove('playing');
   world.paused = false;
@@ -323,11 +326,25 @@ addEventListener('keydown', (e) => {
   if (/^([A-Z0-9]|ERASE|ENTER)$/.test(k)) { e.preventDefault(); active.key(k); }
 });
 
+// Safari on an iPhone can take two quick taps for a request to zoom in, whatever the styles say.
+// So the second tap is stopped there, and its button is pressed by hand. Pinching still works.
+let tapped = -Infinity, from = [0, 0];
+document.addEventListener('touchstart', (e) => { from = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const at = e.changedTouches[0];
+  if (e.touches.length || Math.hypot(at.clientX - from[0], at.clientY - from[1]) > 12) { tapped = -Infinity; return; }
+  const quick = e.timeStamp - tapped < 500;
+  tapped = e.timeStamp;
+  if (!quick || !e.cancelable || e.target.closest?.('input, textarea')) return;
+  e.preventDefault();
+  e.target.closest?.('button')?.click();
+}, { passive: false });
+
 // In a game, in a conversation, or on the way to one.
 const busy = () => active || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hush(); return; }
+  if (document.hidden) return;
   if (world) world.last = performance.now();
   notNow = false;
   // It may be a new day.
@@ -361,7 +378,7 @@ async function start() {
   setInterval(listenForSage, 1000);
   $('shelf').onclick = () => { wake(); sfx.tap(); openShelf(); };
   $('settings').onclick = () => { wake(); sfx.tap(); openSettings(); };
-  $('talk').addEventListener('cancel', () => { hush(); world.focus(null); document.body.classList.remove('watching'); });
+  $('talk').addEventListener('cancel', () => { world.focus(null); document.body.classList.remove('watching'); });
   refresh();
   await document.fonts?.ready;
   $('loading').remove();
