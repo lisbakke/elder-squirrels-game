@@ -1,5 +1,6 @@
 /* Dragon Hollow's own colors and boards, on top of the shared style.css. */
 :root { --ink: #35264d; --paper: #fffaf0; --sun: #ffb93b; --leaf: #1f8265; --leaf-pale: #c9efd9; --sky: #dcd3fb; --amber: #ffab8a; }
+* { touch-action: manipulation; } /* no zooming on a double tap */
 body { background: #c3b8f2; }
 #loading { background: #c3b8f2; }
 #puzzle { background: #cbbff5; }

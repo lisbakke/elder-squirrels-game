@@ -126,7 +126,7 @@ function visitBaby(who) {
 function play(game) {
   let run = store.progress[game.id];
   if (!run) run = { level: store.level, state: game.create(deal(game.id, game.puzzles, store.level).key, store.level) };
-  let over = false, timer;
+  let over = false, next = null, timer;
   const body = el('div.body'), goal = el('p.goal'), note = el('p.note', { role: 'status' }), progress = el('span.progress');
   const ctx = {
     body, sfx, state: run.state, level: run.level,
@@ -140,8 +140,8 @@ function play(game) {
       clearTimeout(timer);
       timer = setTimeout(() => note.classList.remove('show'), 4000);
     },
-    // Reaching the end warms the egg, win or not.
-    done: (text, won = true) => {
+    // Reaching the end warms the egg, win or not. With `stay`, the board is hers to look at until she taps.
+    done: (text, won = true, stay = null) => {
       if (over) return;
       over = true;
       delete store.progress[game.id];
@@ -151,12 +151,13 @@ function play(game) {
       store.flowers++;
       save();
       if (won) sfx.win(); else sfx.rustle();
-      setTimeout(() => finish(game, text, won, news), won ? 1500 : 2600);
+      const end = () => finish(game, text, won, news);
+      if (stay) { next = end; stay.replaceChildren(el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); end(); } }, 'Continue')); } else setTimeout(end, won ? 1500 : 2600);
     },
   };
   $('puzzle').onpointerdown = () => note.classList.remove('show');
   $('puzzle').replaceChildren(
-    el('header', {}, el('button.small', { type: 'button', onclick: () => { if (!over) leave(); } }, 'Village'), el('div.what', {}, el('h1', {}, game.title), progress), el('button.small.hint', { type: 'button', onclick: () => { wake(); if (!over) active?.hint(); } }, 'Hint')),
+    el('header', {}, el('button.small', { type: 'button', onclick: () => { if (!over) leave(); else next?.(); } }, 'Village'), el('div.what', {}, el('h1', {}, game.title), progress), el('button.small.hint', { type: 'button', onclick: () => { wake(); if (!over) active?.hint(); } }, 'Hint')),
     el('div.asks', {}, goal, ear(() => goal.textContent)), note, body,
   );
   document.body.classList.add('playing');
@@ -281,6 +282,20 @@ function homeScreen() {
 }
 
 // ---------- start ----------
+
+// Safari on an iPhone can take two quick taps for a request to zoom in, whatever the styles say.
+// So the second tap is stopped there, and its button is pressed by hand. Pinching still works.
+let tapped = -Infinity, from = [0, 0];
+document.addEventListener('touchstart', (e) => { from = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const at = e.changedTouches[0];
+  if (e.touches.length || Math.hypot(at.clientX - from[0], at.clientY - from[1]) > 12) { tapped = -Infinity; return; }
+  const quick = e.timeStamp - tapped < 500;
+  tapped = e.timeStamp;
+  if (!quick || !e.cancelable || e.target.closest?.('input')) return;
+  e.preventDefault();
+  e.target.closest?.('button')?.click();
+}, { passive: false });
 
 addEventListener('keydown', (e) => {
   if (!active?.key || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;

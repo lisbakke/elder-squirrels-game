@@ -96,6 +96,8 @@ export default {
     board.onpointermove = (e) => { if (dragging && extend(cellAt(e, 0.4))) moved = true; };
     board.onpointerup = () => { if (dragging && moved) submit(); dragging = false; };
     board.onpointercancel = () => { if (moved) path = []; dragging = false; draw(); };
+    // The board listens to pointers alone, so the browser's own touch gestures can stay out of it.
+    board.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     draw();
 
     return {
