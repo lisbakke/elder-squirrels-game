@@ -2,6 +2,7 @@
 :root { --ink: #35264d; --paper: #fffaf0; --sun: #ffb93b; --leaf: #1f8265; --leaf-pale: #c9efd9; --sky: #dcd3fb; --amber: #ffab8a; }
 * { touch-action: manipulation; } /* no zooming on a double tap */
 body { background: #c3b8f2; }
+#world { touch-action: none; cursor: grab; }
 #loading { background: #c3b8f2; }
 #puzzle { background: #cbbff5; }
 .label.tiny { font-size: 15px; padding: 0 9px; border-radius: 11px; }
@@ -66,5 +67,5 @@ body { background: #c3b8f2; }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
   .playing #puzzle::after { content: 'Turn your phone upright to play'; position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #cbbff5; font: 700 28px/1.2 'Baloo 2', sans-serif; }
 }
-.wide { width: 100%; margin-top: 16px; white-space: normal; }
+.to-home { width: 100%; margin-top: 16px; white-space: normal; }
 #talk .steps { font-size: 19px; line-height: 1.3; }

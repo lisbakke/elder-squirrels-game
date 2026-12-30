@@ -17,7 +17,8 @@ export default {
     const mix = el('button.small', { type: 'button', onclick: () => { state.order = rng(Math.floor(Math.random() * 1e9)).shuffle(state.order); ctx.sfx.rustle(); ctx.save(); draw(); } }, 'Shuffle');
     const none = el('button.small', { type: 'button', onclick: () => { state.picked = []; draw(); } }, 'Clear');
     const go = el('button.big', { type: 'button', onclick: () => submit() }, 'Make a hoard');
-    body.append(board, lamps, el('div.three', {}, mix, none, go));
+    const buttons = el('div.three', {}, mix, none, go);
+    body.append(board, lamps, buttons);
     const has = (g, w) => groups[g].words.includes(w);
 
     const draw = () => {
@@ -55,14 +56,15 @@ export default {
         state.tried.push(key);
         state.lanterns--;
         ctx.sfx.soft();
-        ctx.say(counts.includes(3) ? 'So close! Three of those belong together.' : 'Not a hoard. Try another mix.');
+        if (state.lanterns) ctx.say(counts.includes(3) ? 'So close! Three of those belong together.' : 'Not a hoard. Try another mix.');
       }
       const over = !state.lanterns;
       if (over) { groups.forEach((_, i) => { if (!state.solved.includes(i)) state.solved.push(i); }); state.picked = []; }
       ctx.save();
       draw();
-      if (over) ctx.done('The lanterns went out, so here is how the treasure sorts. Sneaky, was it not?', false);
-      else if (state.solved.length === 4) ctx.done(state.lanterns === 4 ? 'You sorted every treasure without one mistake!' : 'You sorted every treasure.');
+      if (over || state.solved.length === 4) { ctx.goal(over ? 'The lanterns went out. Here is how the treasure sorts.' : 'Every treasure is in its hoard!'); lamps.replaceChildren(); buttons.className = ''; }
+      if (over) ctx.done('The lanterns went out this time. Sneaky treasures!', false, buttons);
+      else if (state.solved.length === 4) ctx.done(state.lanterns === 4 ? 'You sorted every treasure without one mistake!' : 'You sorted every treasure.', true, buttons);
     };
     draw();
     return {
