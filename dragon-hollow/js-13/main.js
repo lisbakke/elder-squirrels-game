@@ -11,9 +11,10 @@ import fireword from './fireword.js';
 import trail from './trail.js';
 import hoards from './hoards.js';
 import fibber from './fibber.js';
+import chess from './chess.js';
 
 const $ = (id) => document.getElementById(id);
-const GAMES = [fireword, trail, hoards, fibber];
+const GAMES = [fireword, trail, hoards, fibber, chess];
 const WARMTH = 3; // different games it takes to hatch an egg
 const BY_HOST = Object.fromEntries(GAMES.map((g) => [g.host, g]));
 const LEVELS = ['Hatchling', 'Flyer', 'Fire-breather', 'Legendary'];
@@ -44,7 +45,7 @@ function refresh() {
   $('hello').textContent = hour < 12 ? 'Good morning!' : hour < 17 ? 'Good afternoon!' : 'Good evening!';
   const pal = kidOf(store.buddy);
   $('date').textContent = pal && pal.stage < 2 ? `${pal.name} is with you` : store.babies.length ? `${plural(store.babies.length, 'dragon')} hatched` : 'An egg is waiting';
-  // A game she has never finished comes first, then the four take turns.
+  // A game she has never finished comes first, then they all take turns.
   const egg = eggNow(), open = egg >= 0 ? GAMES.filter((g) => !store.warm.includes(g.id)) : GAMES;
   const next = open.find((g) => !store.played[g.id]) ?? open[(egg >= 0 ? store.babies.length : store.flowers) % open.length];
   $('warm').replaceChildren(...Array.from({ length: WARMTH }, (_, i) => el(`span.flame${i < store.warm.length ? '.lit' : ''}`)));
@@ -65,15 +66,24 @@ function makeLabels() {
   }
 }
 
+// Zoomed out, the names shrink, and one that would cover another steps aside until there is room.
 function placeLabels() {
+  const far = world.dist > 1.1 && !world.focusOn, scale = far ? Math.max(0.7, 1 / world.dist) : 1, taken = [];
   for (const [id, label] of Object.entries(world.labels)) {
     const g = world.people[id]?.group;
     if (!g) continue;
     const p = g.position.clone();
     p.y += g.userData.height + 0.3;
     const s = world.screenOf(p);
-    label.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
-    label.classList.toggle('hidden', !s.shown || !!world.focusOn);
+    let shown = s.shown && !world.focusOn;
+    if (shown && far) {
+      label.wide ??= label.textContent.length * 9 + 24;
+      const w = label.wide * scale, h = 26 * scale;
+      shown = taken.every(([x, y, u]) => Math.abs(x - s.x) > (u + w) / 2 || Math.abs(y - s.y) > h);
+      if (shown) taken.push([s.x, s.y, w]);
+    }
+    label.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%) scale(${scale})`;
+    label.classList.toggle('hidden', !shown);
   }
 }
 
@@ -151,6 +161,7 @@ function play(game) {
   const ctx = {
     body, sfx, pic, state: run.state, level: run.level,
     // Catching a fibber: one more flower in the hollow, and a tally to be proud of.
+    chess: store.chess,
     caught: () => { store.flowers++; store.caught++; return store.caught; },
     save: () => { if (!over) { store.progress[game.id] = run; save(); } },
     goal: (t) => { goal.textContent = t; },
@@ -245,7 +256,6 @@ function growUp() {
     if (stage === 2) { store.rideTold = true; save(); }
   };
   document.body.classList.add('watching');
-  if (!who) { news(); return; } // it lives out of sight, now that the hollow is crowded
   world.focus(who.group.position, stage === 2 ? 1 : 0.66);
   sfx.grow(stage);
   world.grow(kid.i, stage, news);
@@ -388,7 +398,7 @@ function levelPicker(then) {
 function openSettings() {
   const set = store.settings, sound = (on, birds) => () => { set.sound = on; set.ambience = birds; save(); soundChanged(); if (on) sfx.good(); openSettings(); };
   sheet('Settings',
-    el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start.'),
+    el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start. Dragon Chess starts easy and finds your level by itself.'),
     el('h3', {}, 'My dragon'),
     store.ride !== null && el('p.fine', {}, `You are flying on ${kidOf(store.ride).name}. Pick a color to switch back.`),
     el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.ride === null && store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.ride === null && store.coat === id, onclick: () => { store.coat = id; sfx.tap(); mountUp(null); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
@@ -434,7 +444,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && world) world.last = performance.now(); });
 
 function welcome() {
-  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Four dragons here love word games. Play any three to hatch the egg in the nest. Tap to fly, and drag to look around. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
+  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'The dragons here love puzzles. Play any three games to hatch the egg in the nest. Tap to fly, drag to look around, and pinch to zoom. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
 }
 
 async function start() {

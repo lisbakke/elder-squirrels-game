@@ -118,6 +118,11 @@ export const HELLO = {
     t = word([330, 440, 415], { len: 0.34, volume: 0.14, rattle: 26, rough: 0.2, mouth: 1300, smoke: 0.08 })(ctx, out, t, 1) + 0.03;
     return word([415, 590, 495, 370], { len: 0.6, volume: 0.14, rattle: 24, rough: 0.2, mouth: 1400, smoke: 0.08 })(ctx, out, t, 1);
   },
+  // Rook: a castle guard, in three even, solemn words.
+  rook: (ctx, out, t) => {
+    for (const f of [205, 205, 275]) t = word([f, f * 1.08, f * 0.94], { len: f > 250 ? 0.46 : 0.22, volume: 0.21, rattle: 23, rough: 0.4, mouth: 880, smoke: 0.12 })(ctx, out, t, 1) + 0.07;
+    return t;
+  },
   // Fable: a detective with a theory. "Hmm... hmm-hmm?"
   fable: (ctx, out, t) => {
     t = word([230, 205], { len: 0.4, rattle: 22, rough: 0.3, mouth: 600, smoke: 0.08 })(ctx, out, t, 1) + 0.14;
