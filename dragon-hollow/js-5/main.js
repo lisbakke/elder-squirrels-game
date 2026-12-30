@@ -3,7 +3,7 @@ import { Hollow } from './hollow.js';
 import { BABIES, COATS } from './dragon.js';
 import { el, plural } from './util.js';
 import { store, save, deal } from './store.js';
-import { sfx, wake, speak, hush, canSpeak, setPlaying, soundChanged, nearSpring } from './sound.js';
+import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
 import { keepUpToDate, versionLabel } from './update.js';
 import { canAdd, startsFresh, steps, oneTap, add } from './homescreen.js';
 import fireword from './fireword.js';
@@ -69,13 +69,12 @@ function placeLabels() {
 
 // ---------- talking ----------
 
-const ear = (words) => canSpeak && el('button.small.ear', { type: 'button', onclick: () => speak(words()) }, 'Read to me');
 function talk({ face, name, text, more = [], yes, no, then, other }) {
-  const close = () => { hush(); $('talk').close(); world.focus(null); document.body.classList.remove('watching'); };
+  const close = () => { $('talk').close(); world.focus(null); document.body.classList.remove('watching'); };
   document.body.classList.add('watching');
-  $('talk').oncancel = (e) => { if (!no) e.preventDefault(); else { hush(); world.focus(null); document.body.classList.remove('watching'); other?.(); } };
+  $('talk').oncancel = (e) => { if (!no) e.preventDefault(); else { world.focus(null); document.body.classList.remove('watching'); other?.(); } };
   $('talk').replaceChildren(
-    el('img.face', { src: pic(face), alt: '' }), el('h2', { tabIndex: -1, autofocus: true }, name), el('p', {}, text), ear(() => text), ...more,
+    el('img.face', { src: pic(face), alt: '' }), el('h2', { tabIndex: -1, autofocus: true }, name), el('p', {}, text), ...more,
     el('div.answers', {},
       yes && el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); close(); then?.(); } }, yes),
       no && el('button.plain.big', { type: 'button', onclick: () => { close(); other?.(); } }, no)),
@@ -118,7 +117,7 @@ function joke() {
   talk({ face: 'walnut', name: 'Walnut', text: JOKES[chat++ % JOKES.length], yes: 'Tell me another!', no: 'Ha! Bye, Walnut', then: () => { world.focusHost('walnut'); joke(); } });
 }
 function visitBaby(who) {
-  talk({ face: who.id, name: who.name, text: `${who.name} ${PURRS[(who.baby + chat++) % PURRS.length]}`, yes: 'Pat, pat!', no: 'Change the name', then: () => { who.hop = 1; sfx.good(); }, other: () => nameIt(who.baby, who.name, () => {}) });
+  talk({ face: who.id, name: who.name, text: `${who.name} ${PURRS[(who.baby + chat++) % PURRS.length]}`, yes: 'Pat, pat!', no: 'Change the name', then: () => { who.hop = 1; sfx.pat(); }, other: () => nameIt(who.baby, who.name, () => {}) });
 }
 
 // ---------- playing ----------
@@ -150,7 +149,7 @@ function play(game) {
       if (news) store.warm.push(game.id);
       store.flowers++;
       save();
-      if (won) sfx.win(); else sfx.rustle();
+      if (won) sfx.win(); else sfx.sigh();
       const end = () => finish(game, text, won, news);
       if (stay) { next = end; stay.replaceChildren(el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); end(); } }, 'Continue')); } else setTimeout(end, won ? 1500 : 2600);
     },
@@ -158,7 +157,7 @@ function play(game) {
   $('puzzle').onpointerdown = () => note.classList.remove('show');
   $('puzzle').replaceChildren(
     el('header', {}, el('button.small', { type: 'button', onclick: () => { if (!over) leave(); else next?.(); } }, 'Village'), el('div.what', {}, el('h1', {}, game.title), progress), el('button.small.hint', { type: 'button', onclick: () => { wake(); if (!over) active?.hint(); } }, 'Hint')),
-    el('div.asks', {}, goal, ear(() => goal.textContent)), note, body,
+    el('div.asks', {}, goal), note, body,
   );
   document.body.classList.add('playing');
   world.paused = true;
@@ -168,7 +167,6 @@ function play(game) {
 }
 
 function leave() {
-  hush();
   active = null;
   $('puzzle').replaceChildren();
   document.body.classList.remove('playing');
@@ -201,9 +199,9 @@ function hatch() {
   const i = eggNow();
   document.body.classList.add('watching');
   world.focus(world.nestPoint, 0.62);
-  sfx.rustle();
-  setTimeout(() => sfx.rustle(), 1100);
-  setTimeout(() => sfx.win(), 2300);
+  sfx.crack();
+  setTimeout(() => sfx.crack(), 1100);
+  setTimeout(() => sfx.hatch(), 2200);
   world.hatch(i, () => nameIt(i, BABIES[i].name, (name) => {
     store.babies.push({ i, name });
     store.warm = [];
@@ -264,8 +262,8 @@ function openSettings() {
     el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start.'),
     el('h3', {}, 'My dragon'),
     el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.coat === id, onclick: () => { store.coat = id; save(); world.setCoat(id); sfx.tap(); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
-    el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, sound(true, true)), option('No birdsong', set.sound && !set.ambience, sound(true, false)), option('Off', !set.sound, sound(false, set.ambience))),
-    canAdd() && el('button.small.wide', { type: 'button', onclick: () => { $('sheet').close(); homeScreen(); } }, 'Put this game on my Home Screen'),
+    el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, sound(true, true)), option('Just the games', set.sound && !set.ambience, sound(true, false)), option('Off', !set.sound, sound(false, set.ambience))),
+    canAdd() && el('button.small.to-home', { type: 'button', onclick: () => { $('sheet').close(); homeScreen(); } }, 'Put this game on my Home Screen'),
     el('p.version', {}, versionLabel));
 }
 
@@ -303,10 +301,10 @@ addEventListener('keydown', (e) => {
   if (k === 'ENTER' && e.target.closest?.('button')) return;
   if (/^([A-Z]|ERASE|ENTER)$/.test(k)) { e.preventDefault(); active.key(k); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else if (world) world.last = performance.now(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && world) world.last = performance.now(); });
 
 function welcome() {
-  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Three dragons here love word games. Beat all three to hatch the egg in the nest. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
+  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Three dragons here love word games. Beat all three to hatch the egg in the nest. Tap to fly, and drag to look around. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
 }
 
 async function start() {
@@ -320,7 +318,7 @@ async function start() {
   makeLabels();
   world.onFrame = placeLabels;
   world.onPerson = (who) => { wake(); sfx.tap(); go(who.id); };
-  world.onStep = (_, toLava) => nearSpring(toLava);
+  world.onStep = (_, toLava) => { sfx.wing(); nearSpring(toLava); };
   world.onGround = (x, y) => {
     wake();
     if ($('panel').classList.contains('walking')) { $('panel').classList.remove('walking'); refresh(); }

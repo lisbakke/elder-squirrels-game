@@ -52,14 +52,14 @@ export default {
       else if (words.includes(w) && !state.found.includes(w)) {
         state.found.push(w);
         if (state.hinted === w) { state.hinted = null; state.shown = false; }
-        ctx.sfx.good();
+        if (w === t.golden) ctx.sfx.gold(); else ctx.sfx.good();
         ctx.say(w === t.golden ? `The Golden Word: ${w}!` : `${w}! That is on the trail.`);
       } else if (others.has(w)) {
         if (state.extra.includes(w)) ctx.say(`You already found ${w}.`);
         else {
           state.extra.push(w);
           state.sparks = Math.min(3, state.sparks + 1);
-          ctx.sfx.rustle();
+          ctx.sfx.spark();
           ctx.say(free || state.sparks >= 3 ? `${w} is a real word, but not on this trail.` : `${w} is a real word. One more spark!`);
         }
       } else { ctx.sfx.soft(); ctx.say(`${w} is not on the trail.`); }
@@ -80,7 +80,7 @@ export default {
       if (c === path.at(-2)) path.pop(); // sliding back undoes the last letter
       else if (path.includes(c) || (path.length && !touching(path.at(-1), c))) return false;
       else path.push(c);
-      ctx.sfx.tap();
+      ctx.sfx.tap(path.length);
       draw();
       return true;
     };

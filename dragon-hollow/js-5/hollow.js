@@ -134,6 +134,73 @@ export class Hollow extends World {
   }
   get nestPoint() { return new T.Vector3(NEST[0], 0, NEST[1] - 1.6); }
 
+  // ---------- looking around ----------
+
+  ground(e) {
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((e.clientX / this.w) * 2 - 1, 1 - (e.clientY / this.h) * 2), this.camera);
+    return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3());
+  }
+
+  // A tap flies there. A drag slides the view, with the ground staying under the finger.
+  listen() {
+    const c = this.canvas;
+    let grip = null;
+    c.addEventListener('pointerdown', (e) => {
+      if (grip || this.focusOn || this.paused) return;
+      grip = { id: e.pointerId, x: e.clientX, y: e.clientY, at: this.ground(e), dragging: false };
+      this.glide = null;
+      c.setPointerCapture(e.pointerId);
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== grip?.id || this.focusOn || this.paused) return;
+      if (!grip.dragging) {
+        if (Math.hypot(e.clientX - grip.x, e.clientY - grip.y) < 12) return;
+        grip.dragging = true;
+        grip.at = this.ground(e); // start from here, so the view does not jump
+        c.style.cursor = 'grabbing';
+      }
+      const now = this.ground(e);
+      if (!now || !grip.at) return;
+      const was = this.pan ?? this.look, to = this.look.clone().add(grip.at).sub(now), dt = Math.max(8, e.timeStamp - (grip.t ?? e.timeStamp - 16)) / 1000;
+      this.pan = this.inside(to);
+      grip.speed = [(this.pan.x - was.x) / dt, (this.pan.z - was.z) / dt];
+      grip.t = e.timeStamp;
+    });
+    const end = (e) => {
+      if (e.pointerId !== grip?.id) return;
+      const g = grip;
+      grip = null;
+      c.style.cursor = '';
+      if (e.type === 'pointercancel') return;
+      if (!g.dragging) this.tap(e.clientX, e.clientY);
+      else if (g.speed && !calm && e.timeStamp - g.t < 80) this.glide = g.speed.map((v) => Math.max(-14, Math.min(14, v)));
+    };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+  }
+  inside(p) {
+    const far = Math.hypot(p.x, p.z), k = far > 12.5 ? 12.5 / far : 1;
+    return new T.Vector3(p.x * k, 0, p.z * k);
+  }
+  // Going somewhere, or talking to somebody, brings the view back to the player.
+  walkTo(...where) { this.pan = this.glide = null; super.walkTo(...where); }
+  focus(point, zoom) { this.pan = this.glide = null; super.focus(point, zoom); }
+  moveCamera(dt, snap) {
+    if (!this.pan || this.focusOn) return super.moveCamera(dt, snap);
+    if (this.glide) {
+      this.pan = this.inside(this.pan.add(new T.Vector3(this.glide[0] * dt, 0, this.glide[1] * dt)));
+      this.glide = this.glide.map((v) => v * Math.exp(-dt * 5));
+      if (Math.hypot(...this.glide) < 0.05) this.glide = null;
+    }
+    this.look.x = this.pan.x; this.look.z = this.pan.z;
+    // The camera follows whatever stands where the player does, so let it follow the view instead.
+    const me = this.player;
+    this.player = { position: this.pan };
+    super.moveCamera(dt, snap);
+    this.player = me;
+  }
+
   // The egg shakes, the shell falls open and somebody new looks out.
   hatch(i, then) { this.hatching = { i, t: 0, then }; }
 
