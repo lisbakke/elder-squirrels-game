@@ -1,0 +1,216 @@
+// Dragon Hollow: the village engine from Elder Squirrels, with its own scenery and people.
+import * as T from '../vendor/three.min.js';
+import { Shape, ball } from './toon.js';
+import { World } from './world.js';
+import * as M from './models.js';
+import * as D from './dragon.js';
+import { rng } from './util.js';
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LAND = { grass: '#8ccf7a', patch: '#a3dc8c', path: '#f1d9b0', leaves: [['#4fae7c', '#6cc48d'], ['#c98be0', '#e0adf0'], ['#f59ab8', '#ffc0d2']], pines: ['#3f8f7a', '#56a88c'], drift: '#ffb347', hills: ['#7fb98a', '#8f9fc8'] };
+const NIGHT = { sky: '#6a68b0', light: '#cfd0ff' }, DAY = { sky: '#c3b8f2', light: '#fff0dc' }, DUSK = { sky: '#f7b3b8', light: '#ffd8b0' };
+
+const FOLK = {
+  ember: { name: 'Ember', at: [4.6, -3.1], face: -0.35, size: 1.2 },
+  moss: { name: 'Moss', at: [-6.6, 0.3], face: 0.4, size: 1.2 },
+  opal: { name: 'Opal', at: [5.6, 3.5], face: -0.4, size: 1.2 },
+  hazel: { name: 'Hazel', at: [-2.5, 0], face: 0.35, size: 1 },
+  walnut: { name: 'Walnut', at: [-2.5, 9.6], face: 0.45, size: 1 },
+};
+const NEST = [0, -3.2];
+
+export class Hollow extends World {
+  constructor(canvas, { flowers, coat, babies, next }) {
+    super(canvas, { flowers, landmarkCount: 0 });
+    this.setCoat(coat);
+    this.setBabies(babies);
+    this.setEgg(next);
+  }
+
+  buildLight() {
+    this.palette = LAND;
+    super.buildLight();
+    const hour = new Date().getHours(), s = hour < 6 || hour >= 20 ? NIGHT : hour < 9 || hour >= 17 ? DUSK : DAY;
+    this.scene.background = new T.Color(s.sky);
+    this.scene.fog = new T.Fog(s.sky, 32, 90);
+    this.sun.color.set(s.light);
+  }
+
+  buildScenery() {
+    const P = LAND, r = rng('hollow'), s = new Shape(), t = new Shape(), h = new Shape();
+    const block = (x, z, rad) => this.blocks.push([x, z, rad]);
+    D.nest(s, [NEST[0], 0, NEST[1]]); block(...NEST, 2.7);
+    D.cave(s, [-10.4, 0, -2.6], 0.55); block(-10.4, -2.6, 2.9);
+    D.castle(s, [-5.4, 0, -7.6], 0.3); block(-5.4, -7.6, 2.4);
+    D.lavaPool(s, [7.8, 0, -7.2], 3); block(7.8, -7.2, 3.6);
+    D.hoard(s, [8.8, 0, 2.2], -0.4); block(8.8, 2.2, 2);
+    D.arch(s, [0, 0, 11.4]); block(-1.15, 11.4, 0.5); block(1.15, 11.4, 0.5);
+    for (const [x, z, k, c] of [[-7.6, 6, 0.75, ['#7fe3e8', '#b9f3f2']], [11.9, -1.6, 0.8, ['#d59bf2', '#f3cbff']], [9.6, 8.2, 0.7, ['#ff9fc0', '#ffd0df']], [-3.6, -11.4, 0.7, ['#ffd75e', '#fff0a8']]]) { D.crystals(s, [x, 0, z], k, c); block(x, z, k * 1.2); }
+    M.landmarks[10].build && s.at([-10.4, 0, 6.8], 0, 1, () => M.landmarks[10].build(s)); block(-10.4, 6.8, 1.7);
+    this.scene.add(s.mesh());
+
+    [[2.9, -9.6], [-12.4, 2.4], [12.6, 5.4], [0.2, -11.4], [-9.6, -9.6], [6, 10.6], [-6.4, 11.6]].forEach(([x, z], i) => { M.tree(t, [x, 0, z], 0.85 + (i % 3) * 0.13, P.leaves[i % 3], '#7d5a5c'); block(x, z, 0.5); });
+    for (let i = 0; i < 44; i++) {
+      const a = (i / 44) * Math.PI * 2, rad = r.range(15.2, 19), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+      if (z > 6) t.add(ball(0.7, 10, 8), P.leaves[i % 3][i % 2], [x, 0.2, z], [1.3, 0.8, 1]);
+      else if (i % 3 === 0) M.pine(t, [x, 0, z], r.range(1.1, 1.5), P.pines, null);
+      else M.tree(t, [x, 0, z], r.range(1, 1.4), P.leaves[i % 3], '#7d5a5c');
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = r.range(-14, 14), z = r.range(-13, 13);
+      if (this.isFree(x, z, 1.1) && !this.onPath(x, z)) t.add(ball(0.3, 9, 7), '#a79db3', [x, 0.05, z], [1.2, 0.7, 1]);
+    }
+    this.scene.add(t.mesh());
+
+    for (let i = 0; i < 13; i++) {
+      const a = Math.PI + (i / 12) * Math.PI, rad = 34 + (i % 3) * 5;
+      h.add(ball(9, 20, 12), P.hills[i % 2], [Math.cos(a) * rad, -3, Math.sin(a) * rad * 0.95], [1.3, 0.85 + (i % 3) * 0.15, 1]);
+    }
+    D.volcano(h, [9, -1, -33]);
+    this.scene.add(h.mesh({ shadow: false }));
+
+    this.water = new T.Mesh(new T.CircleGeometry(2.9, 36), D.lavaMaterial());
+    this.water.rotation.x = -Math.PI / 2;
+    this.water.position.set(7.8, 0.2, -7.2);
+    this.scene.add(this.water);
+    const puff = new T.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.4, depthWrite: false });
+    this.steam = Array.from({ length: 9 }, (_, i) => {
+      const m = new T.Mesh(ball(0.3, 10, 8), puff);
+      m.userData = { x: 7.8 + r.range(-2, 2), z: -7.2 + r.range(-1.8, 1.8), t: i / 9 };
+      this.scene.add(m);
+      return m;
+    });
+  }
+
+  buildPeople() {
+    for (const [id, f] of Object.entries(FOLK)) {
+      const g = D.cast[id]();
+      g.position.set(f.at[0], 0, f.at[1]);
+      g.rotation.y = f.face;
+      g.scale.setScalar(f.size);
+      g.userData.height *= f.size;
+      this.scene.add(g);
+      this.people[id] = { id, group: g, name: f.name, host: true, phase: f.at[0] * 1.7, face: f.face, hop: 0 };
+      this.blocks.push([...f.at, 0.8 * f.size]);
+    }
+    this.player = new T.Group();
+    this.player.position.set(0, 0, 3.4);
+    this.player.scale.setScalar(0.85);
+    this.scene.add(this.player);
+    this.path = [];
+  }
+
+  setCoat(coat) {
+    const g = D.mount(coat);
+    this.player.clear();
+    this.player.add(g);
+    this.player.userData = g.userData;
+  }
+
+  // Little dragons live all over the hollow. When it gets crowded, the newest ones stay in sight.
+  setBabies(list) {
+    for (const id of Object.keys(this.people)) if (id.startsWith('baby')) { this.scene.remove(this.people[id].group); delete this.people[id]; }
+    const taken = [];
+    list.slice(-14).forEach(({ i, name }) => {
+      const r = rng('home' + i), g = D.baby(i);
+      let at = [0, 6];
+      for (let k = 0; k < 200; k++) {
+        const a = r() * Math.PI * 2, d = 3.4 + r() * 8.4, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95 + 1;
+        if (this.isFree(x, z, 0.9) && !this.onPath(x, z) && taken.every(([u, v]) => Math.hypot(u - x, v - z) > 1.7)) { at = [x, z]; break; }
+      }
+      taken.push(at);
+      g.position.set(at[0], 0, at[1]);
+      g.rotation.y = r.range(-0.6, 0.6);
+      this.scene.add(g);
+      this.people['baby' + i] = { id: 'baby' + i, baby: i, group: g, name, host: false, phase: i * 1.3, face: g.rotation.y, hop: 0 };
+    });
+  }
+
+  setEgg(i) {
+    if (this.egg) this.scene.remove(this.egg);
+    this.egg = D.egg(i);
+    this.egg.position.set(NEST[0], 1.05, NEST[1]);
+    this.scene.add(this.egg);
+  }
+  get nestPoint() { return new T.Vector3(NEST[0], 0, NEST[1] - 1.6); }
+
+  // The egg shakes, the shell falls open and somebody new looks out.
+  hatch(i, then) { this.hatching = { i, t: 0, then }; }
+
+  step(dt) {
+    super.step(dt);
+    const t = this.time, moving = this.path.length > 0;
+    const flap = (d, speed, how) => d.flaps?.forEach((w) => { w.rotation.z = w.userData.side * (0.12 + Math.sin(speed) * how); w.rotation.y = -w.userData.side * -0.25; });
+    // Off she goes: the dragon lifts into the air to travel, and lands to talk.
+    const me = this.player.userData;
+    this.lift = (this.lift ?? 0) + ((moving ? 1 : 0) - (this.lift ?? 0)) * Math.min(1, dt * 5);
+    me.all.position.y = this.lift * (0.75 + (calm ? 0 : Math.sin(t * 12) * 0.07));
+    me.all.rotation.x = this.lift * 0.16;
+    flap(me, calm ? 0 : t * (4 + this.lift * 10), 0.1 + this.lift * 0.5);
+    for (const who of Object.values(this.people)) {
+      flap(who.group.userData, t * (who.baby === undefined ? 1.6 : 3) + who.phase, 0.14 + (who.hop > 0 ? 0.3 : 0));
+      if (who.baby !== undefined && !calm) who.group.position.y = Math.max(0, Math.sin(t * 1.3 + who.phase * 2) - 0.75) * 0.9 + (who.hop > 0 ? Math.abs(Math.sin(who.hop * 9)) * 0.4 : 0);
+    }
+    if (this.water) this.water.material.emissiveIntensity = 0.5 + Math.sin(t * 1.4) * 0.12;
+    const h = this.hatching;
+    if (h) {
+      h.t += dt;
+      if (h.t < 2.2) this.egg.rotation.z = Math.sin(h.t * 22) * 0.05 * h.t;
+      else if (!h.shell) {
+        this.scene.remove(this.egg);
+        h.shell = D.egg(h.i, { cracked: true });
+        h.kid = D.baby(h.i);
+        for (const o of [h.shell, h.kid]) { o.position.set(NEST[0], 1.05, NEST[1]); this.scene.add(o); }
+        h.kid.scale.setScalar(0.7);
+      } else {
+        const k = Math.min(1, (h.t - 2.2) * 1.6);
+        h.kid.position.y = 1.05 + k * 0.62 + Math.sin(k * Math.PI) * 0.7;
+        flap(h.kid.userData, t * 14, 0.4);
+        if (h.t > 3.6 && h.then) { const f = h.then; h.then = null; f(); }
+      }
+    } else if (this.egg && !calm) this.egg.rotation.z = Math.max(0, Math.sin(t * 0.9) - 0.9) * Math.sin(t * 30) * 0.5;
+  }
+  endHatch() {
+    const h = this.hatching;
+    this.hatching = null;
+    if (h) this.scene.remove(h.shell, h.kid, this.egg);
+  }
+
+  // A cut-out portrait of anything, drawn the first time it is asked for.
+  portrait(key, make) {
+    this.pictures ??= {};
+    if (this.pictures[key]) return this.pictures[key];
+    if (!this.studio) {
+      this.studio = new T.Scene();
+      const sun = new T.DirectionalLight('#fff4dc', 2.8);
+      sun.position.set(-3, 5, 6);
+      this.studio.add(new T.HemisphereLight('#f4f8ff', '#e0ccb0', 1.7), sun);
+      this.lens = new T.PerspectiveCamera(22, 1, 0.5, 60);
+    }
+    const g = make();
+    g.userData.flaps?.forEach((w) => { w.rotation.z = w.userData.side * 0.2; });
+    this.studio.add(g);
+    g.updateMatrixWorld(true);
+    const [lo, hi] = bounds(g), mid = lo.clone().add(hi).multiplyScalar(0.5), size = hi.clone().sub(lo).length() / 2, d = (size * 0.66) / Math.sin((11 * Math.PI) / 180);
+    this.lens.position.set(mid.x + 0.3 * d, mid.y + 0.16 * d, mid.z + 0.94 * d);
+    this.lens.lookAt(mid);
+    const shot = this.shoot(this.studio, this.lens, 256, 256);
+    this.studio.remove(g);
+    return (this.pictures[key] = shot.toDataURL());
+  }
+  picture(id) {
+    if (id.startsWith('baby')) return this.portrait(id, () => D.baby(+id.slice(4)));
+    if (id.startsWith('egg')) return this.portrait(id, () => D.egg(+id.slice(3)));
+    if (id.startsWith('coat-')) return this.portrait(id, () => D.mount(id.slice(5)));
+    return this.portrait(id, D.cast[id]);
+  }
+}
+
+function bounds(group) {
+  const lo = new T.Vector3(1e9, 1e9, 1e9), hi = new T.Vector3(-1e9, -1e9, -1e9), v = new T.Vector3();
+  group.traverse((o) => {
+    const p = o.geometry?.attributes.position;
+    for (let i = 0; p && i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); lo.min(v); hi.max(v); }
+  });
+  return [lo, hi];
+}
