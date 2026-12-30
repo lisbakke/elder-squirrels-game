@@ -101,7 +101,7 @@ export default {
       lamps.replaceChildren(won ? (caught ? `${b.answer} it is, and you caught ${who} fibbing! A bonus flower blooms in the hollow.` : `${b.answer} is right! But the fibber was ${who}, not ${NAMES[state.who]}.`) : `The treasure was ${b.answer}, and ${who} was the fibber.`);
       buttons.className = 'fib-buttons end';
       if (!won) ctx.done(`The treasure was ${b.answer}, and ${who} was fibbing. Sneaky ${who}!`, false, buttons);
-      else if (caught) { const n = ctx.caught(); ctx.done(`You found the treasure and caught ${who} fibbing! ${n === 1 ? 'That is your first fibber' : `That makes ${n} fibbers`} caught.`, true, buttons); }
+      else if (caught) { const n = ctx.caught(); ctx.done(`You found the treasure and caught ${who} fibbing! ${n === 1 ? 'That is your first fibber' : `That makes ${n} fibbers`} caught.`, true, buttons, !state.tried.length && !state.hints); }
       else ctx.done(`You found the treasure! The fibber was ${who}, so watch out for that one.`, true, buttons);
     };
     draw();

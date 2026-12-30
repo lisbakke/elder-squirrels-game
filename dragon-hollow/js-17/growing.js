@@ -11,7 +11,7 @@ export const readyToGrow = (list) => list.filter((kid) => stageFor(kid.games) > 
 
 // Each has a favorite game, always the same one. Chess came later, so only a few of the last to hatch love that.
 const GAME_IDS = ['word', 'trail', 'hoards', 'fibs'], CHESS_FANS = [18, 20, 23];
-export const favorite = (i) => CHESS_FANS.includes(i) ? 'chess' : GAME_IDS[(i + Math.floor(i / 4)) % 4];
+export const favorite = (i) => CHESS_FANS.includes(i) || (i > 23 && i % 5 === 0) ? 'chess' : GAME_IDS[(i + Math.floor(i / 4)) % 4];
 export const worth = (kid, game) => (favorite(kid.i) === game ? 2 : 1);
 export const stillGrowing = (list) => list.filter((kid) => kid.stage < 2);
 

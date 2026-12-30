@@ -5,6 +5,8 @@ import { World } from './world.js';
 import * as M from './models.js';
 import * as D from './dragon.js';
 import { baby, grownMount, drift } from './epic.js';
+import { hideLight } from './legends.js';
+import { BABIES } from './roster.js';
 import { rng } from './util.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,15 +25,14 @@ const FOLK = {
 const NEST = [0, -3.2];
 // How much room a dragon needs once it is grown, and its model's scale as a hatchling, a youngster and full grown.
 const ROOM = 1.6, SIZE = [0.55, 0.78, 1];
+const huge = (i, stage = 2) => stage === 2 && BABIES[i]?.rarity === 3; // the legendary ones need more room still
 
 export class Hollow extends World {
-  constructor(canvas, { flowers, coat, ride, buddy, babies, next }) {
+  constructor(canvas, { flowers, coat, ride }) {
     super(canvas, { flowers, landmarkCount: 0 });
     this.camera.far = 300; // zoomed out, the hills are a long way off
     this.camera.updateProjectionMatrix();
     this.setMount(coat, ride);
-    this.setBabies(babies, buddy);
-    this.setEgg(next);
   }
 
   buildLight() {
@@ -101,6 +102,12 @@ export class Hollow extends World {
       this.people[id] = { id, group: g, name: f.name, host: true, phase: f.at[0] * 1.7, face: f.face, hop: 0 };
       this.blocks.push([...f.at, 0.8 * f.size]);
     }
+    // The cave is somewhere to go, too. It has no face, only a doorway.
+    const door = new T.Group();
+    door.position.set(-9.7, 0, -1.4);
+    door.userData = { head: new T.Group(), height: 2.7, kind: 'cave' };
+    this.scene.add(door);
+    this.people.cave = { id: 'cave', group: door, name: 'Dragon cave', host: false, phase: 0, face: 0, hop: 0 };
     this.player = new T.Group();
     this.player.position.set(0, 0, 3.4);
     this.player.scale.setScalar(0.85);
@@ -114,26 +121,33 @@ export class Hollow extends World {
     this.ride = ride;
     this.mount = { hop: 0, phase: 1, breath: 0 };
     this.player.scale.setScalar(ride === null ? 0.85 : 0.92);
-    this.player.clear();
+    for (const old of [...this.player.children]) this.drop(old);
     this.player.add(g);
     this.player.userData = g.userData;
   }
 
+  // Takes something out of the hollow, and out of the phone's memory.
+  drop(...things) {
+    for (const g of things) { g?.removeFromParent(); g?.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  }
+
+  // The dragons in `list` are out in the hollow. `all` are hers, wherever they are, for their pictures.
   // Little dragons live all over the hollow, and take more room as they grow.
   // The one coming along stays by the player, and its own place is kept for it.
-  setBabies(list, buddy = null) {
+  setBabies(list, buddy = null, all = list) {
     const me = this.player.position, was = this.people['baby' + buddy]?.group.position.clone();
     this.buddy = buddy;
-    for (const id of Object.keys(this.people)) if (id.startsWith('baby')) { this.scene.remove(this.people[id].group); delete this.people[id]; }
-    this.stages = Object.fromEntries(list.map((b) => [b.i, b.stage]));
+    const before = {};
+    for (const id of Object.keys(this.people)) if (id.startsWith('baby')) { before[id] = this.people[id]; delete this.people[id]; }
+    this.stages = Object.fromEntries(all.map((b) => [b.i, b.stage]));
     this.bodies = [];
     const taken = [];
     list.forEach(({ i, name, stage }) => {
-      const r = rng('home' + i), g = baby(i, stage), room = ROOM; // enough to grow up in, so nobody ever has to move
+      const r = rng('home' + i), room = ROOM + (BABIES[i].rarity === 3 ? 0.7 : 0); // enough to grow up in, so nobody ever has to move
       let at = [0, 6], most = -9;
       for (let k = 0; k < 600; k++) {
         const a = r() * Math.PI * 2, d = 3.4 + Math.sqrt(r()) * 9.6, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95 + 1;
-        if (!this.isFree(x, z, 0.35 + room * 0.65) || this.onPath(x, z)) continue;
+        if (!this.isFree(x, z, BABIES[i].rarity === 3 && k < 400 ? 2.5 : 0.35 + room * 0.65) || this.onPath(x, z)) continue;
         const gap = Math.min(0, ...taken.map(([u, v, s]) => Math.hypot(u - x, v - z) - s - room))
           - Object.values(FOLK).filter((f) => Math.abs(f.at[0] - x) < 1.9 && z > f.at[1] && z - f.at[1] < 4.6).length; // not in front of a host
         if (gap > most) { most = gap; at = [x, z]; }
@@ -142,12 +156,15 @@ export class Hollow extends World {
       taken.push([...at, room]);
       if (i === this.ride) return; // out flying, but its place is kept
       if (i === buddy) at = was ? [was.x, was.z] : this.nearestFree(me.x - 1.5, me.z + 0.5);
-      else if (stage === 2) this.bodies.push([...at, 1]);
+      else if (stage === 2) this.bodies.push([...at, huge(i) ? 1.5 : 1]);
+      const old = before['baby' + i], g = old?.stage === stage ? old.group : baby(i, stage);
+      if (g === old?.group) delete before['baby' + i];
       g.position.set(at[0], 0, at[1]);
-      g.rotation.y = r.range(-0.6, 0.6);
+      g.rotation.set(0, r.range(-0.6, 0.6), 0);
       this.scene.add(g);
       this.people['baby' + i] = { id: 'baby' + i, baby: i, stage, group: g, name, host: false, phase: i * 1.3, face: g.rotation.y, hop: 0 };
     });
+    this.drop(...Object.values(before).map((who) => who.group));
   }
 
   // Full-grown dragons are too big to fly through. They count only for finding the way,
@@ -167,7 +184,7 @@ export class Hollow extends World {
       this.people[id].group.position.copy(p);
       return;
     }
-    const who = this.people[id], far = 1.7 + (who.stage === 2 ? 0.9 : 0) + (this.ride === null ? 0 : 0.7);
+    const who = this.people[id], far = 1.7 + (who.stage === 2 ? 0.9 : 0) + (huge(who.baby, who.stage) ? 1 : 0) + (this.ride === null ? 0 : huge(this.ride) ? 1.4 : 0.7);
     if (far === 1.7) { super.visit(id, then); return; }
     const p = who.group.position.clone(), dx = Math.max(-1.2, Math.min(1.2, this.player.position.x - p.x));
     this.walkTo(...this.nearestFree(p.x + dx, p.z + far), () => { this.facing = p; then?.(); });
@@ -179,7 +196,7 @@ export class Hollow extends World {
   follow(dt) {
     const who = this.people['baby' + this.buddy];
     if (!who || this.growingUp) return;
-    const p = who.group.position, me = this.player.position, dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz), near = 1.7 + (this.ride === null ? 0 : 0.6) + (who.stage === 2 ? 1 : 0);
+    const p = who.group.position, me = this.player.position, dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz), near = 1.7 + (this.ride === null ? 0 : huge(this.ride) ? 1.4 : 0.6) + (who.stage === 2 ? 1 : 0) + (huge(who.baby, who.stage) ? 0.8 : 0);
     who.chase = !this.waiting && d > (who.chase ? near : near + 0.5);
     if (who.chase) {
       const go = Math.min(d - near + 0.02, (3.4 + (d - near) * 1.5) * dt);
@@ -195,7 +212,7 @@ export class Hollow extends World {
     const sparks = new T.Group(), glow = new T.MeshBasicMaterial({ color: '#ffe07a' });
     const great = stage === 2, from = who.group.position.clone();
     // It steps clear first, so there is room for all of it.
-    const spot = great && i === this.buddy ? this.nearestFree(this.player.position.x + (from.x < this.player.position.x ? -2.7 : 2.7), this.player.position.z) : [from.x, from.z], to = new T.Vector3(spot[0], 0, spot[1]);
+    const spot = great && i === this.buddy ? this.nearestFree(this.player.position.x + (from.x < this.player.position.x ? -1 : 1) * (huge(i) ? 3.5 : 2.7), this.player.position.z) : [from.x, from.z], to = new T.Vector3(spot[0], 0, spot[1]);
     for (let k = 0; k < (great ? 34 : 14); k++) sparks.add(new T.Mesh(ball(0.09 + (k % 3) * 0.03, 8, 6), glow));
     sparks.position.copy(to);
     this.scene.add(sparks);
@@ -218,7 +235,7 @@ export class Hollow extends World {
         const big = baby(who.baby, g.stage), old = who.group;
         big.position.set(old.position.x, 0, old.position.z);
         big.rotation.y = old.rotation.y;
-        this.scene.remove(old);
+        this.drop(old);
         this.scene.add(big);
         who.group = big;
         if (g.great) { who.stage = 2; who.breath = 1; who.open = 0; }
@@ -232,11 +249,17 @@ export class Hollow extends World {
       s.position.set(Math.cos(a) * out, 0.2 + ((g.t * 0.9 + k * 0.37) % (g.great ? 3.6 : 1.6)), Math.sin(a) * out);
       s.scale.setScalar(Math.max(0.01, Math.min(1, g.t * 2, (g.last - g.t) * 1.6)));
     });
-    if (g.t > g.last) { this.scene.remove(g.sparks); if (g.light) this.scene.remove(g.light); this.growingUp = null; g.then(); }
+    if (g.t > g.last) { this.drop(g.sparks, g.light); this.growingUp = null; g.then(); }
   }
 
-  setEgg(i) {
-    if (this.egg) this.scene.remove(this.egg);
+  // `null` is an empty nest. The warmer the egg, from 0 to 1, the more it wobbles.
+  setEgg(i, warmth = 0) {
+    this.warmth = warmth;
+    if (this.egg && this.eggIs === i) return;
+    this.drop(this.egg);
+    this.egg = null;
+    this.eggIs = i;
+    if (i === null) return;
     this.egg = D.egg(i);
     this.egg.position.set(NEST[0], 1.05, NEST[1]);
     this.scene.add(this.egg);
@@ -346,7 +369,13 @@ export class Hollow extends World {
   }
   // Going somewhere, or talking to somebody, brings the view back to the player.
   walkTo(...where) { this.pan = this.glide = null; this.waiting = false; this.around(() => super.walkTo(...where)); }
-  focus(point, zoom) { this.pan = this.glide = null; super.focus(point, zoom); }
+  focusHost(id) { const who = this.people[id]; if (huge(who.baby, who.stage)) this.focus(who.group.position, 1); else super.focusHost(id); }
+  focus(point, zoom) {
+    this.pan = this.glide = null;
+    // A legendary one is so tall that the view has to stand back to get its head in.
+    const tall = point && zoom === 1 && Object.values(this.people).some((who) => BABIES[who.baby]?.rarity === 3 && who.group.position.distanceTo(point) < 0.3);
+    if (tall) super.focus(point.clone().add(new T.Vector3(0, 0, -2.1)), 1.5); else super.focus(point, zoom);
+  }
   moveCamera(dt, snap) {
     this.aimCamera(dt, snap);
     // It also rises as it moves out, so that dragons do not hide behind each other.
@@ -390,10 +419,11 @@ export class Hollow extends World {
       who.breath = Math.max(0, (who.breath ?? 0) - dt / 2);
       who.open = (who.open ?? 0) + (Math.max(open, who.breath > 0 ? 1 : 0) - (who.open ?? 0)) * Math.min(1, dt * 4);
       const speed = calm ? 0 : t * (1.5 + open * 7) + who.phase;
-      d.flaps.forEach((w) => { w.rotation.z = w.userData.side * (0.04 + who.open * 0.16 + Math.sin(speed) * how); w.rotation.y = w.userData.side * (1.02 - who.open * 0.85); });
+      d.flaps.forEach((w) => { w.rotation.z = w.userData.side * (0.04 + who.open * 0.16 + Math.sin(speed) * how); w.rotation.y = w.userData.side * (d.fold ?? 1.02) * (1 - who.open * 0.83); });
       d.head.rotation.x = -Math.sin(who.breath * Math.PI) * 0.22;
       d.gem.scale.setScalar(1 + Math.sin(t * 2.4 + who.phase) * 0.08 + who.breath * 0.35);
-      drift(d.motes, calm ? 0 : t + who.phase, who.breath);
+      drift(d.motes, calm ? 0 : t + who.phase, who.breath, d);
+      d.tick?.(calm ? 0 : t);
     };
     const me = this.player.userData;
     this.joy = Math.max(0, (this.joy ?? 0) - dt);
@@ -405,6 +435,7 @@ export class Hollow extends World {
     for (const who of Object.values(this.people)) {
       if (who.group.userData.epic) grand(who.group.userData, who, 0, 0.05);
       else flap(who.group.userData, t * (who.baby === undefined ? 1.6 : [3, 2.4, 1.7][who.stage]) + who.phase, 0.14 + (who.hop > 0 ? 0.3 : 0));
+      if (!who.group.userData.epic) who.group.userData.tick?.(calm ? 0 : t);
       if (who.baby !== undefined && !calm) who.group.position.y = who.stage === 2 ? 0 : Math.max(0, Math.sin(t * 1.3 + who.phase * 2) - 0.75) * 0.9 + (who.hop > 0 ? Math.abs(Math.sin(who.hop * 9)) * 0.4 : 0);
     }
     this.follow(dt);
@@ -415,7 +446,7 @@ export class Hollow extends World {
       h.t += dt;
       if (h.t < 2.2) this.egg.rotation.z = Math.sin(h.t * 22) * 0.05 * h.t;
       else if (!h.shell) {
-        this.scene.remove(this.egg);
+        this.drop(this.egg);
         h.shell = D.egg(h.i, { cracked: true });
         h.kid = baby(h.i);
         for (const o of [h.shell, h.kid]) { o.position.set(NEST[0], 1.05, NEST[1]); this.scene.add(o); }
@@ -426,12 +457,14 @@ export class Hollow extends World {
         flap(h.kid.userData, t * 14, 0.4);
         if (h.t > 3.6 && h.then) { const f = h.then; h.then = null; f(); }
       }
-    } else if (this.egg && !calm) this.egg.rotation.z = Math.max(0, Math.sin(t * 0.9) - 0.9) * Math.sin(t * 30) * 0.5;
+    } else if (this.egg && !calm) this.egg.rotation.z = Math.max(0, Math.sin(t * 0.9) - 0.92 + this.warmth * 0.35) * Math.sin(t * 30) * 0.3;
   }
   endHatch() {
     const h = this.hatching;
     this.hatching = null;
-    if (h) this.scene.remove(h.shell, h.kid, this.egg);
+    if (h) this.drop(h.shell, h.kid);
+    this.egg = null;
+    this.eggIs = null;
   }
 
   // A cut-out portrait of anything, drawn the first time it is asked for.
@@ -447,17 +480,19 @@ export class Hollow extends World {
     }
     const g = make();
     g.userData.flaps?.forEach((w) => { w.rotation.z = w.userData.side * 0.2; });
+    hideLight(g);
     this.studio.add(g);
     g.updateMatrixWorld(true);
     const [lo, hi] = bounds(g), mid = lo.clone().add(hi).multiplyScalar(0.5), size = hi.clone().sub(lo).length() / 2, d = (size * room) / Math.sin((11 * Math.PI) / 180);
     this.lens.position.set(mid.x + 0.3 * d, mid.y + 0.16 * d, mid.z + 0.94 * d);
     this.lens.lookAt(mid);
     const shot = this.shoot(this.studio, this.lens, 256, 256);
-    this.studio.remove(g);
+    this.drop(g);
     return (this.pictures[key] = shot.toDataURL());
   }
   picture(id) {
     if (id.startsWith('baby')) { const i = +id.slice(4), stage = this.stages?.[i] ?? 0; return this.portrait(`${id}-${stage}`, () => baby(i, stage), stage === 2 ? 0.78 : 0.66); }
+    if (id.startsWith('grown')) return this.portrait(id, () => baby(+id.slice(5), 2), 0.72); // for the shadow of one still in its egg
     if (id.startsWith('egg')) return this.portrait(id, () => D.egg(+id.slice(3)));
     if (id.startsWith('coat-')) return this.portrait(id, () => D.mount(id.slice(5)));
     return this.portrait(id, D.cast[id]);

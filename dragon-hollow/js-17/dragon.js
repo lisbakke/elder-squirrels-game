@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.min.js';
 import { Shape, ball, dome, cyl, cone, ring, pill, brick, toonWith } from './toon.js';
 import { squirrel } from './models.js';
+import { BABIES } from './roster.js';
 
 const INK = '#3b2622', PINK = '#f0958c', HALF = Math.PI / 2;
 
@@ -146,16 +147,6 @@ export const cast = {
   walnut: () => squirrel({ fur: '#8f8b92', light: '#f3efea', brow: '#ffffff', whiskers: true, hat: 'cap', wear: { kind: 'vest', color: '#3f7f6b', trim: '#e85d4a' } }),
 };
 
-// Twenty-four little dragons, hatched in this order. The name is only a suggestion.
-export const BABIES = [
-  ['Pip', '#ff9d5c', '#fff0d2', '#ffd75e', 'stubby', 'shell'], ['Bubbles', '#6fc9e8', '#ffffff', '#b7ecf5', 'stubby', null], ['Blossom', '#f79ac0', '#fff0f6', '#ffffff', 'curved', 'flower'], ['Fern', '#74bf5c', '#f3f7c9', '#3f9a68', 'leafy', null],
-  ['Storm', '#7b88a8', '#dfe6f5', '#ffe04f', 'tall', null], ['Mango', '#ffb02e', '#fff3cf', '#ff6f59', 'curved', null, '#ff8a3c'], ['Pebble', '#a9a3a0', '#ece6de', '#7f7a86', 'stubby', null, '#c9c2bb'], ['Berry', '#6a4fb8', '#e9defc', '#e85d9b', 'curved', null],
-  ['Minty', '#8fe0c0', '#ffffff', '#5cc0b0', 'one', null], ['Cinder', '#43404f', '#ff9a5c', '#e8563f', 'tall', null], ['Sunny', '#ffd84a', '#fffbe0', '#ff9d2e', 'one', 'flower'], ['Coral', '#ff7d6b', '#ffe6d8', '#5fd0d6', 'curved', null],
-  ['Frost', '#d9f1fa', '#ffffff', '#8cc8ee', 'tall', null], ['Toffee', '#a8683c', '#f7dcae', '#e0a35c', 'stubby', 'specs'], ['Kiwi', '#9ccf3f', '#fbfde0', '#7d5138', 'leafy', null, '#5f8f2f'], ['Lilac', '#c8a4f0', '#fff4ff', '#8f78dc', 'one', null],
-  ['Sushi', '#ffffff', '#ffe3dc', '#ff7d6b', 'curved', null, '#ff9d5c'], ['Midnight', '#2f3a6b', '#aab6f0', '#5fd0ff', 'tall', null, '#ffe28a'], ['Peaches', '#ffc09a', '#fff4ea', '#ff8fab', 'stubby', 'flower'], ['Clover', '#2f8f5f', '#d8f5c8', '#b7dd4a', 'leafy', 'specs'],
-  ['Domino', '#f5f1ea', '#ffffff', '#3b3644', 'curved', null, '#3b3644'], ['Flamingo', '#ff6fa8', '#ffe1ee', '#ffb0a4', 'tall', null], ['Galaxy', '#5a3f9e', '#f7c4ff', '#4fd6e8', 'one', null, '#ff9df0'], ['Majesty', '#f5b731', '#fff6da', '#9b4fd0', 'curved', 'crown'],
-].map(([name, skin, belly, wings, horns, extra, spots]) => ({ name, look: { skin, belly, wings, horns, extra, spots } }));
-
 export function egg(i, { cracked = false } = {}) {
   const { skin, wings, belly } = BABIES[i]?.look ?? { skin: '#ffc935', wings: '#fff0b8', belly: '#ffe28a' };
   const s = new Shape();
@@ -165,6 +156,14 @@ export function egg(i, { cracked = false } = {}) {
     return s.mesh();
   }
   s.add(ball(0.72, 24, 18), belly, [0, 0.86, 0], [1, 1.22, 1]);
+  // The rarer the egg, the more gold on it.
+  const rare = BABIES[i]?.rarity ?? 0, GOLD = '#ffc935';
+  if (rare) s.add(ring(0.725, 0.05, Math.PI * 2, 28), GOLD, [0, 0.86, 0], 1, [HALF, 0, 0]);
+  if (rare > 1) {
+    for (const up of [-0.42, 0.42]) s.add(ring(0.645, 0.04, Math.PI * 2, 28), GOLD, [0, 0.86 + up, 0], 1, [HALF, 0, 0]);
+    for (let k = 0; k < 8; k++) s.add(cone(0.09, 0.3, 6), k % 2 ? wings : GOLD, [Math.cos(k * 0.785) * 0.8, 0.86, Math.sin(k * 0.785) * 0.8], 1, [0, -k * 0.785, -HALF]);
+  }
+  if (rare > 2) for (let k = 0; k < 6; k++) s.add(cone(0.08, 0.36, 6), GOLD, [Math.cos(k * 1.047) * 0.27, 1.72, Math.sin(k * 1.047) * 0.27], 1, [Math.sin(k * 1.047) * 0.3, 0, -Math.cos(k * 1.047) * 0.3]);
   for (let k = 0; k < 15; k++) {
     const up = -0.55 + (k % 5) * 0.36, a = k * 2.4, c = Math.cos(up);
     s.add(ball(0.13 + (k % 3) * 0.035, 9, 7), k % 2 ? skin : wings, [Math.cos(a) * c * 0.66, 0.86 + Math.sin(up) * 0.8, Math.sin(a) * c * 0.66], [1, 1.1, 1]);

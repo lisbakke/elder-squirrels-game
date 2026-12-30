@@ -179,7 +179,7 @@ export default {
       draw(); offer();
       if (state.results.length < ROUND) { ctx.sfx.good(); ctx.save(); return; }
       const n = state.results.filter((r) => r === 'clean').length;
-      ctx.done(n === ROUND ? 'All five on the very first try! You play like a dragon.' : n ? `You solved ${n} of ${ROUND} on the first try.` : 'You worked your way through all five. That is how champions learn!', true, buttons);
+      ctx.done(n === ROUND ? 'All five on the very first try! You play like a dragon.' : n ? `You solved ${n} of ${ROUND} on the first try.` : 'You worked your way through all five. That is how champions learn!', true, buttons, n === ROUND, n < 2);
       buttons.prepend(again());
     };
     // Plays the whole thing through again, with a word about each of her moves.

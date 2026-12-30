@@ -64,7 +64,7 @@ export default {
       draw();
       if (over || state.solved.length === 4) { ctx.goal(over ? 'The lanterns went out. Here is how the treasure sorts.' : 'Every treasure is in its hoard!'); lamps.replaceChildren(); buttons.className = ''; }
       if (over) ctx.done('The lanterns went out this time. Sneaky treasures!', false, buttons);
-      else if (state.solved.length === 4) ctx.done(state.lanterns === 4 ? 'You sorted every treasure without one mistake!' : 'You sorted every treasure.', true, buttons);
+      else if (state.solved.length === 4) ctx.done(state.lanterns === 4 ? 'You sorted every treasure without one mistake!' : 'You sorted every treasure.', true, buttons, state.lanterns === 4 && !state.helped);
     };
     draw();
     return {
@@ -73,6 +73,7 @@ export default {
         const g = groups.findIndex((_, i) => !state.solved.includes(i) && !state.told.includes(i));
         if (g < 0) { ctx.say('You know what every hoard is now. You can do it!'); return; }
         state.told.push(g);
+        state.helped = true;
         ctx.say(`One hoard is: ${groups[g].name}`);
         ctx.save();
         draw();

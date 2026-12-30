@@ -3,38 +3,13 @@
 import * as T from '../vendor/three.min.js';
 import { Shape, ball, dome, cyl, cone, ring } from './toon.js';
 import { squirrel } from './models.js';
-import { BABIES, RIDER, dragon, eyes, slab } from './dragon.js';
+import { RIDER, dragon, eyes, slab } from './dragon.js';
+import { BABIES } from './roster.js';
+import { along, tube, taper } from './curves.js';
+import { legend, little } from './legends.js';
 
 const HALF = Math.PI / 2, GOLD = '#ffc935', DARK = '#3b2622';
 const mix = (a, b, k) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString();
-
-// A smooth line through the points, and a tapering tube around it: necks, tails and horns.
-function along(points, k) {
-  const n = points.length - 1, at = Math.min(n - 1, Math.floor(k * n)), t = k * n - at, P = (i) => points[Math.max(0, Math.min(n, i))];
-  const [a, b, c, d] = [P(at - 1), P(at), P(at + 1), P(at + 2)];
-  return new T.Vector3(...[0, 1, 2].map((i) => 0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t ** 3)));
-}
-function tube(points, radius, { steps = 14, sides = 10 } = {}) {
-  const pos = [], nor = [], index = [], spots = Array.from({ length: steps + 1 }, (_, i) => along(points, i / steps));
-  let side = null;
-  spots.forEach((p, i) => {
-    const way = spots[Math.min(steps, i + 1)].clone().sub(spots[Math.max(0, i - 1)]).normalize();
-    side ??= new T.Vector3(1, 0, 0.01);
-    side.addScaledVector(way, -side.dot(way)).normalize();
-    const up = way.clone().cross(side), r = radius(i / steps);
-    for (let k = 0; k <= sides; k++) {
-      const a = (k / sides) * Math.PI * 2, n = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a));
-      pos.push(p.x + n.x * r, p.y + n.y * r, p.z + n.z * r); nor.push(n.x, n.y, n.z);
-      if (i < steps && k < sides) { const q = i * (sides + 1) + k; index.push(q, q + 1, q + sides + 1, q + 1, q + sides + 2, q + sides + 1); }
-    }
-  });
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
-  g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
-  g.setIndex(index);
-  return g;
-}
-const taper = (a, b) => (k) => a + (b - a) * k;
 
 // Great curved horns. Each pair keeps the character of the little ones.
 const HORNS = {
@@ -91,7 +66,6 @@ const ELEMENTS = {
   fire: ['#ff8a2e', '#ffd23d'], frost: ['#a9e6ff', '#ffffff'], storm: ['#ffe04f', '#fffbd0'], leaf: ['#8fd64f', '#d6f27a'], petal: ['#ff9fc6', '#ffe1ee'],
   water: ['#6fd3f2', '#d4f6ff'], stone: ['#c9b9ff', '#efe8ff'], star: ['#ffe28a', '#c6b0ff'], gold: ['#ffc935', '#fff0a8'],
 };
-const OWN = ['fire', 'water', 'petal', 'leaf', 'storm', 'fire', 'stone', 'star', 'water', 'fire', 'gold', 'water', 'frost', 'gold', 'leaf', 'star', 'petal', 'star', 'petal', 'leaf', 'stone', 'petal', 'star', 'gold'];
 function mote(element) {
   if (element === 'fire') return new T.ConeGeometry(0.085, 0.24, 5);
   if (element === 'leaf' || element === 'petal') return new T.SphereGeometry(0.1, 6, 5).scale(0.6, 1.2, 0.25);
@@ -100,9 +74,16 @@ function mote(element) {
   return new T.ConeGeometry(0.085, 0.22, 4);
 }
 const MOTES = 16;
+function swarm(element) { // one drawing for all of them
+  const motes = new T.InstancedMesh(mote(element), new T.MeshBasicMaterial(), MOTES), [glow, bright] = ELEMENTS[element];
+  motes.frustumCulled = false;
+  for (let n = 0; n < MOTES; n++) motes.setColorAt(n, new T.Color(n % 3 ? glow : bright));
+  drift(motes, 0, 0);
+  return motes;
+}
 
 export function epic(i, { rider = null } = {}) {
-  const { skin, belly, wings, horns, extra, spots } = BABIES[i].look, element = OWN[i], [glow, bright] = ELEMENTS[element];
+  const { skin, belly, wings, horns, extra, spots } = BABIES[i].look, { element } = BABIES[i], [glow, bright] = ELEMENTS[element];
   const horn = '#fff0d2', deep = mix(skin, '#2a1f4a', 0.26), plate = mix(belly, GOLD, 0.16), spikes = wings;
   const root = new T.Group(), all = new T.Group();
   root.add(all);
@@ -183,25 +164,22 @@ export function epic(i, { rider = null } = {}) {
     all.add(who);
   }
 
-  const motes = new T.InstancedMesh(mote(element), new T.MeshBasicMaterial(), MOTES); // one drawing for all of them
-  motes.frustumCulled = false;
-  for (let n = 0; n < MOTES; n++) motes.setColorAt(n, new T.Color(n % 3 ? glow : bright));
-  drift(motes, 0, 0);
+  const motes = swarm(element);
   all.add(motes);
   root.userData = { head: headGroup, tail: tailGroup, eye, flaps, all, gem, motes, element, epic: true, height: 3.75, kind: 'dragon' };
   return root;
 }
 
 // Moves the motes. Mostly they circle it; while `breath` runs from 1 to 0, they pour from its mouth.
-const m = new T.Object3D();
-export function drift(motes, t, breath) {
+const m = new T.Object3D(), MOUTH = [0, 2.44, 1.12];
+export function drift(motes, t, breath, { mouth = MOUTH, wide: far = 1 } = {}) {
   for (let n = 0; n < MOTES; n++) {
-    const a = n * 2.4 + t * 0.5, out = 1.15 + (n % 4) * 0.17, rise = (t * 0.16 + n * 0.29) % 1;
-    m.position.set(Math.cos(a) * out, 0.2 + rise * 2.7, Math.sin(a) * out * 0.9);
+    const a = n * 2.4 + t * 0.5, out = (1.15 + (n % 4) * 0.17) * far, rise = (t * 0.16 + n * 0.29) % 1;
+    m.position.set(Math.cos(a) * out, 0.2 + rise * 2.7 * far, Math.sin(a) * out * 0.9);
     let size = Math.sin(rise * Math.PI);
     if (breath > 0) {
       const k = ((1 - breath) * 3 + n / MOTES) % 1, wide = k * 0.42;
-      m.position.set(Math.cos(n * 2.4) * wide, 2.44 - k * 0.5 + Math.sin(n * 2.4) * wide, 1.12 + k * 1.7);
+      m.position.set(mouth[0] + Math.cos(n * 2.4) * wide, mouth[1] - k * 0.5 + Math.sin(n * 2.4) * wide, mouth[2] + k * 1.7);
       size = (0.7 + k * 1.9) * Math.min(1, breath * 5, (1 - breath) * 8);
     }
     m.scale.setScalar(Math.max(0.01, size));
@@ -212,5 +190,13 @@ export function drift(motes, t, breath) {
   motes.instanceMatrix.needsUpdate = true;
 }
 
-export const baby = (i, stage = 0) => (stage === 2 ? epic(i) : dragon({ ...BABIES[i].look, stage }));
-export const grownMount = (i) => epic(i, { rider: RIDER });
+// The five legendary ones have sculpts of their own, at every size.
+function legendary(i, options) {
+  const root = legend(BABIES[i].legend, options), d = root.userData;
+  d.motes = swarm(d.element = BABIES[i].element);
+  d.all.add(d.motes);
+  return root;
+}
+const isLegend = (i) => BABIES[i].legend !== undefined;
+export const baby = (i, stage = 0) => (isLegend(i) ? (stage === 2 ? legendary(i) : little(BABIES[i].legend, BABIES[i].look, stage)) : stage === 2 ? epic(i) : dragon({ ...BABIES[i].look, stage }));
+export const grownMount = (i) => (isLegend(i) ? legendary : epic)(i, { rider: RIDER });

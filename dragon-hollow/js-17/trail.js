@@ -65,7 +65,7 @@ export default {
       } else { ctx.sfx.soft(); ctx.say(`${w} is not on the trail.`); }
       ctx.save();
       draw();
-      if (state.found.length === words.length) ctx.done(`The Golden Word was ${t.golden}, and you found all ${words.length} words.`);
+      if (state.found.length === words.length) ctx.done(`The Golden Word was ${t.golden}, and you found all ${words.length} words.`, true, null, !state.helped);
     };
 
     const cellAt = (e, slack) => {
@@ -109,6 +109,7 @@ export default {
         if (again) state.shown = true;
         else state.hinted = words.filter((w) => w !== t.golden && !state.found.includes(w))[0] ?? t.golden;
         if (!free) state.sparks = 0;
+        state.helped = true;
         ctx.say(again ? 'Follow the dotted line!' : 'The glowing letters make a word.');
         ctx.save();
         draw();
