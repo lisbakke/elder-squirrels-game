@@ -6,6 +6,7 @@ const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
   level: 3,       // 0 Hatchling, 1 Flyer, 2 Fire-breather, 3 Legendary
   coat: 'sky',    // the player's own dragon
+  buddy: null,    // the dragon that comes along and grows, by its `i`
   ride: null,     // the full-grown dragon she flies on instead, by its `i`
   rideTold: false, // has she heard that full-grown dragons can be ridden?
   played: {},     // game id -> puzzles already played
@@ -28,10 +29,12 @@ export function save() {
 }
 
 // The next puzzle: a new one at the chosen level if there is one, then a new one at any level.
-export function deal(id, puzzles, level) {
-  let played = new Set(store.played[id] ?? []);
-  if (played.size >= puzzles.length) { store.played[id] = []; played = new Set(); }
-  const open = puzzles.filter((p) => !played.has(p.key));
-  const near = Math.min(...open.map((p) => Math.abs(p.level - level)));
-  return open.find((p) => Math.abs(p.level - level) === near);
+// A game with `more` makes its own new ones once the ready-made ones at this level are gone, so it never runs out.
+export function deal({ id, puzzles, more }, level) {
+  const open = () => { const played = new Set(store.played[id] ?? []); return puzzles.filter((p) => !played.has(p.key)); };
+  if (more) return open().find((p) => p.level === level) ?? more(level, store.played[id] ?? []);
+  let left = open();
+  if (!left.length) { store.played[id] = []; left = puzzles; }
+  const near = Math.min(...left.map((p) => Math.abs(p.level - level)));
+  return left.find((p) => Math.abs(p.level - level) === near);
 }

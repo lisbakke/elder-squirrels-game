@@ -27,5 +27,20 @@ export const secrets = [
     savvy scuba shrub skiff skunk squat swoon swath taboo tepid theme thyme trout truly tutor unify usurp utter vague vigor villa
     vinyl vogue waltz whack wharf whiff wince wryly xenon xylem yield zilch zippy zonal ivory ennui enzyme epoch elfin ethos exile
     fluff fussy gawky geyser glitz gummy hyena inkwell jumbo kudzu lilac maxim nanny ombre outdo pupil rebus sassy sixth
-    snafu sooty sprig swami tacit tatty tibia topaz tizzy ultra unzip upper vexed video visor wacky woozy yucca zappy`).filter((w) => w.length === 5),
+    snafu sooty sprig swami tacit tatty tibia topaz tizzy ultra unzip upper vexed video visor wacky woozy yucca zappy
+    alibi amaze awake bacon baggy balmy beefy beige belly blimp blitz blurb blush bogus bongo booth bossy botch boxer brawn briny
+    broom buddy buggy bulky bully bumpy bunch burly bushy bylaw cabby caper catty cheek chewy chime chirp cinch civic civil clack
+    clump clunk comfy comic conch condo cough covet cramp crook crumb cubic cumin curly curvy daddy daffy dandy delve digit dingo
+    ditch ditto diver dopey dough dowdy dozen dusty eject elude expel fancy fauna femur fetch fiber fifth fifty filth flaky fleet
+    flunk foamy folly forty frizz frock froth frown fudge fungi funky furry gabby gaudy genie genre girth gizmo gloss gooey goofy
+    gouge graph gravy groom gruff grunt guava guild guilt gumbo guppy gusty handy hatch haunt hazel hefty hilly hitch holly hound
+    humid humor husky hutch icily icing inbox jelly jetty joker juicy juror kiwis kneed kneel kooky krill larva latch ledge leech
+    lever lobby lofty loopy loyal lucid lurch macaw macho mirth mixer modem mooch moody mossy mover mucky muddy muggy mulch mushy
+    musty needy nifty ninth notch nutty occur ought paddy parka patch penny peppy perky petty phony photo pinch piper pitch pivot
+    pluck plumb plume plump poach pooch poppy pouch prank prawn primp privy probe prong proxy pudgy pulpy punch puree quell quill
+    quota quote rally razor repel rigid roomy rowdy rugby runny rusty sappy scoff scoop scout sheen shirk shyly skulk skull slush
+    smock sniff snoop snuff soggy spiky spook spool squad squib stash stiff stuff stung stunk swish swung tabby taffy tally tangy
+    tasty taunt teddy tempt tenth thigh throb thump tonic totem toxic tract trawl trick troll tummy tweed twixt tying udder undue
+    unfit unity valve venue verge vixen vocal vouch vowel vying waxen weave wedge whelk whine whisk whoop widow wimpy woody wordy
+    woven wrong wrung yikes youth yummy`).filter((w) => w.length === 5),
 ].reduce((all, words) => [...all, [...new Set(words)].filter((w) => !all.flat().includes(w))], []); // each word once, at its first level

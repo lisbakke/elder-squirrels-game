@@ -5,7 +5,7 @@ import { squirrel } from './models.js';
 
 const INK = '#3b2622', PINK = '#f0958c', HALF = Math.PI / 2;
 
-function eyes(iris) {
+export function eyes(iris) {
   const s = new Shape();
   for (const side of [-1, 1]) s
     .add(ball(0.15, 14, 10), '#ffffff', [side * 0.23, 0.13, 0.36], [0.9, 1.15, 0.6])
@@ -16,7 +16,7 @@ function eyes(iris) {
 }
 
 // A flat piece with some thickness, fanned out from its first corner at the origin.
-function slab(edge, thick) {
+export function slab(edge, thick) {
   const pos = [], nor = [], index = [], z = thick / 2;
   const face = (points, n) => { const at = pos.length / 3; for (const p of points) { pos.push(...p); nor.push(...n); } for (let i = 1; i < points.length - 1; i++) index.push(at, at + i, at + i + 1); };
   const loop = [[0, 0], ...edge.slice(0, -1)];
@@ -54,7 +54,7 @@ const HORNS = {
 };
 
 export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b', spikes = wings, horns = 'curved', horn = '#fff0d2', iris = '#ffc93d', spots = null, extra = null, rider = null, stage = null } = {}) {
-  const baby = stage === 0, young = stage === 1, grown = stage === 2; // null is for the hosts, who were always big
+  const baby = stage === 0, young = stage === 1; // null is for the hosts, who were always big. Full-grown ones are in epic.js
   const root = new T.Group(), all = new T.Group();
   root.add(all);
   const body = new Shape()
@@ -67,11 +67,6 @@ export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b',
   }
   if (spots) for (const [x, y, z, r] of [[0.44, 0.8, -0.18, 0.1], [-0.42, 0.88, -0.2, 0.08], [0.5, 0.52, -0.1, 0.07], [-0.5, 0.6, -0.12, 0.1], [0.24, 0.98, -0.34, 0.09]]) body.add(ball(r, 9, 7), spots, [x, y, z]);
   for (let i = 0; i < 3; i++) body.add(cone(0.1, 0.24, 8), spikes, [0, 1.1 - i * 0.26, -0.42 - i * 0.12], [0.55, 1, 1], [-0.75 - i * 0.35, 0, 0]);
-  if (grown) { // a proud neck, plates down the chest and a taller crest along the back
-    body.add(cyl(0.27, 0.38, 0.5, 14), skin, [0, 1.16, 0.04]);
-    if (!rider) for (let i = 0; i < 3; i++) body.add(cone(0.12, 0.34, 8), spikes, [0, 1.36 - i * 0.24, -0.26 - i * 0.12], [0.55, 1, 1], [-0.6 - i * 0.3, 0, 0]);
-    for (const [y, z, r] of [[1.2, 0.3, 0.13], [1.02, 0.43, 0.15]]) body.add(ball(r, 10, 8), wings, [0, y, z], [1.25, 0.7, 0.55]);
-  }
   all.add(body.mesh());
 
   const tail = new Shape();
@@ -91,8 +86,7 @@ export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b',
     .add(ball(0.085, 10, 8), PINK, [k * 0.36, -0.1, 0.3], [0.8, 0.7, 0.8])
     .add(cone(0.13, 0.34, 4), wings, [k * 0.53, 0.14, -0.1], [0.5, 1, 0.8], [0, 0, -k * 1.15]);
   for (let i = 0; i < 2; i++) head.add(cone(0.09, 0.22, 8), spikes, [0, 0.5 - i * 0.2, -0.24 - i * 0.18], [0.55, 1, 1], [-0.6 - i * 0.5, 0, 0]);
-  if (grown) head.at([0, -0.12, 0], 0, 1.3, () => HORNS[horns](head, horn)); else HORNS[horns](head, horn);
-  if (grown) for (const k of [-1, 1]) head.add(cone(0.1, 0.3, 4), wings, [k * 0.47, -0.1, -0.12], [0.5, 1, 0.8], [0, 0, -k * 1.75]);
+  HORNS[horns](head, horn);
   if (extra === 'flower') { for (let i = 0; i < 5; i++) head.add(ball(0.075, 8, 6), '#ffffff', [0.3 + Math.cos(i * 1.257) * 0.09, 0.36 + Math.sin(i * 1.257) * 0.09, 0.2], [1, 1, 0.5]); head.add(ball(0.05, 8, 6), '#ffd75e', [0.3, 0.36, 0.25]); }
   if (extra === 'specs') { for (const k of [-1, 1]) head.add(ring(0.175, 0.02), '#d99a2b', [k * 0.225, 0.12, 0.46]); head.add(cyl(0.016, 0.016, 0.1, 6), '#d99a2b', [0, 0.14, 0.49], 1, [0, 0, HALF]); }
   if (extra === 'shell') head.add(dome(0.36), '#fff6e2', [0, 0.3, -0.04], [1.05, 0.8, 1.05]).add(ball(0.07, 8, 6), '#f4c9e0', [0.16, 0.52, 0.16]).add(ball(0.05, 8, 6), '#bfe8f2', [-0.14, 0.5, 0.18]);
@@ -110,18 +104,17 @@ export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b',
 
   if (extra === 'sleuth') all.add(new Shape().add(ring(0.2, 0.035, Math.PI * 2, 18), '#ffc935', [0.62, 0.86, 0.56]).add(cyl(0.18, 0.18, 0.02, 18), '#d6f4fb', [0.62, 0.86, 0.56], 1, [HALF, 0, 0]).add(cyl(0.035, 0.045, 0.34, 8), '#7a4e2a', [0.54, 0.54, 0.55], 1, [0, 0, -0.24]).mesh());
 
-  const flaps = [-1, 1].map((k) => { const w = wing(k, wings, skin); w.position.set(k * 0.3, 0.9, -0.3); w.scale.setScalar(baby ? 0.72 : young ? 0.92 : grown ? 1.38 : 1.05); all.add(w); return w; });
+  const flaps = [-1, 1].map((k) => { const w = wing(k, wings, skin); w.position.set(k * 0.3, 0.9, -0.3); w.scale.setScalar(baby ? 0.72 : young ? 0.92 : 1.05); all.add(w); return w; });
   if (rider) {
     const who = squirrel(rider);
-    who.scale.setScalar(grown ? 0.66 : 0.62);
-    who.position.set(0, grown ? 1.22 : 0.98, grown ? -0.46 : -0.42);
+    who.scale.setScalar(0.62);
+    who.position.set(0, 0.98, -0.42);
     headGroup.position.z += 0.16;
     all.add(who);
   }
   if (baby) { headGroup.scale.setScalar(1.18); headGroup.position.y = 1.22; root.scale.setScalar(0.55); }
   if (young) { headGroup.scale.setScalar(1.06); root.scale.setScalar(0.78); }
-  if (grown) { headGroup.position.set(0, 1.62, rider ? 0.3 : 0.2); root.scale.setScalar(1.08); }
-  root.userData = { head: headGroup, tail: tailGroup, eye, flaps, all, height: baby ? 1.15 : young ? 1.7 : grown ? 2.75 : 2.15, kind: 'dragon' };
+  root.userData = { head: headGroup, tail: tailGroup, eye, flaps, all, height: baby ? 1.15 : young ? 1.7 : 2.15, kind: 'dragon' };
   return root;
 }
 
@@ -135,7 +128,7 @@ export const COATS = {
   gold: { name: 'Gold', skin: '#f5b731', belly: '#fff6da', wings: '#e8563f' },
   night: { name: 'Night', skin: '#4a4a78', belly: '#c9cff5', wings: '#8f7bf0' },
 };
-const RIDER = { fur: '#d9803f', wear: { kind: 'scarf', color: '#3f9fb5' } };
+export const RIDER = { fur: '#d9803f', wear: { kind: 'scarf', color: '#3f9fb5' } };
 export const mount = (coat) => dragon({ ...COATS[coat], iris: '#7ad06b', rider: RIDER });
 
 export const cast = {
@@ -156,8 +149,6 @@ export const BABIES = [
   ['Sushi', '#ffffff', '#ffe3dc', '#ff7d6b', 'curved', null, '#ff9d5c'], ['Midnight', '#2f3a6b', '#aab6f0', '#5fd0ff', 'tall', null, '#ffe28a'], ['Peaches', '#ffc09a', '#fff4ea', '#ff8fab', 'stubby', 'flower'], ['Clover', '#2f8f5f', '#d8f5c8', '#b7dd4a', 'leafy', 'specs'],
   ['Domino', '#f5f1ea', '#ffffff', '#3b3644', 'curved', null, '#3b3644'], ['Flamingo', '#ff6fa8', '#ffe1ee', '#ffb0a4', 'tall', null], ['Galaxy', '#5a3f9e', '#f7c4ff', '#4fd6e8', 'one', null, '#ff9df0'], ['Majesty', '#f5b731', '#fff6da', '#9b4fd0', 'curved', 'crown'],
 ].map(([name, skin, belly, wings, horns, extra, spots]) => ({ name, look: { skin, belly, wings, horns, extra, spots } }));
-export const baby = (i, stage = 0) => dragon({ ...BABIES[i].look, stage });
-export const grownMount = (i) => dragon({ ...BABIES[i].look, stage: 2, rider: RIDER });
 
 export function egg(i, { cracked = false } = {}) {
   const { skin, wings, belly } = BABIES[i]?.look ?? { skin: '#ffc935', wings: '#fff0b8', belly: '#ffe28a' };

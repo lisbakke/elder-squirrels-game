@@ -1,4 +1,5 @@
-// Made by tools/make-fibs.mjs. The boards for The Fibbing Dragon, easiest level first.
+// The first boards for The Fibbing Dragon, easiest level first. The game makes more by itself (see ../fib-maker.js).
+// Keep them in this order: a board's place in the list is how the game remembers it was played.
 // yes: the words a clue is true for. about: a clue about another dragon.
 export const fibs = [
  {"level":0,"words":["LILAC","VIOLET","HEART","SHUTTLE","HOLLY","PURPLE","DENTIST","SLEET","FLOWER","MAPLE","PLATE","NAIL"],"answer":"LILAC","fibber":1,"says":[[{"text":"It can be a plant.","yes":["FLOWER","HOLLY","LILAC","MAPLE","VIOLET"],"why":""}],[{"text":"It ends with T.","yes":["DENTIST","HEART","SLEET","VIOLET"],"why":""}],[{"text":"It can be a color.","yes":["LILAC","PURPLE","VIOLET"],"why":""}]]},
