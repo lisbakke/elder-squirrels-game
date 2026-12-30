@@ -48,11 +48,11 @@ export function warm(store, game, how, level, list = BABIES) {
   return { got, how, feat };
 }
 
-// The eggs she can pick from: the next three of each kind, and any that she has already begun to warm.
+// The eggs she can pick from: the next three of each kind, every Legendary one, and any that she has already begun to warm.
 export const unhatched = (store, list = BABIES) => list.map((_, i) => i).filter((i) => !store.babies.some((b) => b.i === i));
 export function offers(store, list = BABIES) {
   const left = unhatched(store, list);
-  return RARITIES.map((r, k) => { const all = left.filter((i) => list[i].rarity === k); return { ...r, left: all.length, eggs: all.filter((i, n) => n < 3 || heat(i, store) || i === store.egg) }; }).filter((r) => r.left);
+  return RARITIES.map((r, k) => { const all = left.filter((i) => list[i].rarity === k); return { ...r, left: all.length, eggs: all.filter((i, n) => n < 3 || k === 3 || heat(i, store) || i === store.egg) }; }).filter((r) => r.left);
 }
 
 // ---------- who lives in the village ----------

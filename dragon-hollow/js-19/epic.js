@@ -64,20 +64,25 @@ function wing(side, color, bone, claw) {
 // What drifts around it, and what it breathes.
 const ELEMENTS = {
   fire: ['#ff8a2e', '#ffd23d'], frost: ['#a9e6ff', '#ffffff'], storm: ['#ffe04f', '#fffbd0'], leaf: ['#8fd64f', '#d6f27a'], petal: ['#ff9fc6', '#ffe1ee'],
-  water: ['#6fd3f2', '#d4f6ff'], stone: ['#c9b9ff', '#efe8ff'], star: ['#ffe28a', '#c6b0ff'], gold: ['#ffc935', '#fff0a8'],
+  water: ['#6fd3f2', '#d4f6ff'], stone: ['#c9b9ff', '#efe8ff'], star: ['#ffe28a', '#c6b0ff'], gold: ['#ffc935', '#fff0a8'], page: ['#fff6de', '#ffffff'],
 };
 function mote(element) {
   if (element === 'fire') return new T.ConeGeometry(0.085, 0.24, 5);
   if (element === 'leaf' || element === 'petal') return new T.SphereGeometry(0.1, 6, 5).scale(0.6, 1.2, 0.25);
+  if (element === 'page') { // a sheet with an inked edge and a few lines of writing
+    const s = new Shape().add(new T.BoxGeometry(0.24, 0.31, 0.004), '#7a5a4a').add(new T.BoxGeometry(0.21, 0.28, 0.012), '#ffffff');
+    for (let i = 0; i < 4; i++) s.add(new T.BoxGeometry(i === 3 ? 0.08 : 0.14, 0.016, 0.018), '#a08070', [i === 3 ? -0.03 : 0, 0.08 - i * 0.052, 0]);
+    return s.geometry();
+  }
   if (element === 'water') return new T.SphereGeometry(0.085, 8, 6);
   if (element === 'storm') return new T.BoxGeometry(0.05, 0.28, 0.05);
   return new T.ConeGeometry(0.085, 0.22, 4);
 }
 const MOTES = 16;
 function swarm(element) { // one drawing for all of them
-  const motes = new T.InstancedMesh(mote(element), new T.MeshBasicMaterial(), MOTES), [glow, bright] = ELEMENTS[element];
+  const motes = new T.InstancedMesh(mote(element), new T.MeshBasicMaterial({ vertexColors: element === 'page' }), element === 'page' ? 40 : MOTES), [glow, bright] = ELEMENTS[element];
   motes.frustumCulled = false;
-  for (let n = 0; n < MOTES; n++) motes.setColorAt(n, new T.Color(n % 3 ? glow : bright));
+  for (let n = 0; n < motes.count; n++) motes.setColorAt(n, new T.Color(n % 3 ? glow : bright));
   drift(motes, 0, 0);
   return motes;
 }
@@ -172,31 +177,31 @@ export function epic(i, { rider = null } = {}) {
 
 // Moves the motes. Mostly they circle it; while `breath` runs from 1 to 0, they pour from its mouth.
 const m = new T.Object3D(), MOUTH = [0, 2.44, 1.12];
-export function drift(motes, t, breath, { mouth = MOUTH, wide: far = 1 } = {}) {
-  for (let n = 0; n < MOTES; n++) {
+export function drift(motes, t, breath, { mouth = MOUTH, wide: far = 1, tumble = 0, spray = 0.42, reach = 1.7 } = {}) {
+  for (let n = 0; n < motes.count; n++) {
     const a = n * 2.4 + t * 0.5, out = (1.15 + (n % 4) * 0.17) * far, rise = (t * 0.16 + n * 0.29) % 1;
     m.position.set(Math.cos(a) * out, 0.2 + rise * 2.7 * far, Math.sin(a) * out * 0.9);
     let size = Math.sin(rise * Math.PI);
     if (breath > 0) {
-      const k = ((1 - breath) * 3 + n / MOTES) % 1, wide = k * 0.42;
-      m.position.set(mouth[0] + Math.cos(n * 2.4) * wide, mouth[1] - k * 0.5 + Math.sin(n * 2.4) * wide, mouth[2] + k * 1.7);
-      size = (0.7 + k * 1.9) * Math.min(1, breath * 5, (1 - breath) * 8);
+      const k = ((1 - breath) * 3 + n / motes.count) % 1, wide = k * spray;
+      m.position.set(mouth[0] + Math.cos(n * 2.4) * wide, mouth[1] - k * 0.5 + Math.sin(n * 2.4) * wide, mouth[2] + k * reach);
+      size = (0.7 + k * (tumble ? 0.75 : 1.9)) * Math.min(1, breath * 5, (1 - breath) * 8);
     }
     m.scale.setScalar(Math.max(0.01, size));
-    m.rotation.set(0, a * 2, breath > 0 ? 0 : Math.sin(a * 3) * 0.4);
+    m.rotation.set(tumble * (a + breath * 9), a * 2, breath > 0 ? tumble * n : Math.sin(a * 3) * 0.4);
     m.updateMatrix();
     motes.setMatrixAt(n, m.matrix);
   }
   motes.instanceMatrix.needsUpdate = true;
 }
 
-// The five legendary ones have sculpts of their own, at every size.
+// The legendary ones have sculpts of their own, at every size.
 function legendary(i, options) {
-  const root = legend(BABIES[i].legend, options), d = root.userData;
+  const root = legend(BABIES[i].sculpt, options), d = root.userData;
   d.motes = swarm(d.element = BABIES[i].element);
   d.all.add(d.motes);
   return root;
 }
-const isLegend = (i) => BABIES[i].legend !== undefined;
-export const baby = (i, stage = 0) => (isLegend(i) ? (stage === 2 ? legendary(i) : little(BABIES[i].legend, BABIES[i].look, stage)) : stage === 2 ? epic(i) : dragon({ ...BABIES[i].look, stage }));
+const isLegend = (i) => BABIES[i].sculpt !== undefined;
+export const baby = (i, stage = 0) => (isLegend(i) ? (stage === 2 ? legendary(i) : little(BABIES[i].sculpt, BABIES[i].look, stage)) : stage === 2 ? epic(i) : dragon({ ...BABIES[i].look, stage }));
 export const grownMount = (i) => (isLegend(i) ? legendary : epic)(i, { rider: RIDER });

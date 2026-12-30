@@ -1,4 +1,4 @@
-// The five legendary dragons. Each has a body plan nobody else has, colors that blend, and light of its own.
+// The six legendary dragons. Each has a body plan nobody else has, colors that blend, and light of its own.
 import * as T from '../vendor/three.min.js';
 import { Shape, ball, cyl, cone, ring, brick } from './toon.js';
 import { squirrel } from './models.js';
@@ -79,7 +79,7 @@ function limb(s, points, r, color, claw, { paw = 0.2, toes = 3 } = {}) {
 }
 
 // A noble head: long muzzle, strong brow, swept cheeks. Horns and crests are added by each dragon.
-function skull(s, skin, jaw, brow, { snout = 1, fangs = '#ffffff' } = {}) {
+function skull(s, skin, jaw, brow, { snout = 1, fangs = '#ffffff', gentle = false } = {}) {
   s.add(ball(0.36, 16, 12), skin, [0, 0.05, 0], [1.02, 0.92, 1.1])
     .add(tube([[0, 0.02, 0.1], [0, 0, 0.42 * snout], [0, -0.03, 0.8 * snout]], (k) => 0.29 - k * 0.12, { steps: 6, sides: 12 }), skin, [0, 0, 0], [1.02, 0.85, 1])
     .add(ball(0.17, 12, 9), skin, [0, -0.035, 0.78 * snout], [1.12, 0.72, 0.85])
@@ -88,7 +88,7 @@ function skull(s, skin, jaw, brow, { snout = 1, fangs = '#ffffff' } = {}) {
   for (const k of [-1, 1]) {
     s.add(ball(0.034, 8, 6), INK, [k * 0.098, 0.028, 0.885 * snout], [1.1, 0.5, 0.55], [0.3, k * 0.5, k * 0.45])
       .add(cone(0.032, 0.14, 6), fangs, [k * 0.13, -0.17, 0.74 * snout], 1, [Math.PI, 0, 0])
-      .add(tube([[k * 0.07, 0.2, 0.43], [k * 0.22, 0.35, 0.31], [k * 0.4, 0.44, 0.0]], (q) => 0.068 - q * 0.05, { steps: 6, sides: 7 }), brow, [0, 0, 0]);
+      .add(tube(gentle ? [[k * 0.09, 0.37, 0.34], [k * 0.23, 0.41, 0.29], [k * 0.36, 0.33, 0.16]] : [[k * 0.07, 0.2, 0.43], [k * 0.22, 0.35, 0.31], [k * 0.4, 0.44, 0.0]], (q) => 0.068 - q * 0.05, { steps: 6, sides: 7 }), brow, [0, 0, 0]);
   }
 }
 const pairs = (fn) => { for (const k of [-1, 1]) fn(k, (points) => points.map(([x, y, z]) => [x * k, y, z])); };
@@ -430,7 +430,92 @@ function storm(rider) {
   } };
 }
 
-const SCULPTS = [sun, moon, winter, mountain, storm];
+// ---------- 6. The bookwyrm: wings of pages, a reader's spectacles, and always one more chapter ----------
+const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+// A closed book lying flat, and an open one facing +z.
+const tome = (s, w, h, d, color, p, turn) => s.at(p, turn, 1, () => s.add(brick(w, h, d, 0.05), color).add(box(w * 0.97, h * 0.7, d * 0.97), '#fff3d6', [0.05, 0, 0.05]).add(box(w * 1.005, h * 0.16, d * 0.12), GOLD, [0, 0, d * 0.32]).add(box(w * 1.005, h * 0.16, d * 0.12), GOLD, [0, 0, -d * 0.32]));
+const openBook = (s, size, cover) => {
+  const wide = 0.62 * size, tall = 0.8 * size;
+  for (const k of [-1, 1]) {
+    s.add(box(wide * 1.08, tall * 1.08, 0.05 * size), cover, [k * wide * 0.5, 0, -0.04 * size], 1, [0, -k * 0.38, 0]).add(box(wide, tall, 0.09 * size), '#fff8e6', [k * wide * 0.48, 0, 0.03 * size], 1, [0, -k * 0.38, 0]);
+    for (let i = 0; i < 4; i++) s.add(box(wide * (i === 3 ? 0.42 : 0.68), 0.035 * size, 0.02), '#8a6a5a', [k * wide * 0.48, tall * (0.28 - i * 0.17), 0.085 * size], 1, [0, -k * 0.38, 0]);
+  }
+};
+function books(rider) {
+  const all = new T.Group(), s = new Painted(), low = 0.78, skin = high(low, 4, '#7a2848', '#a8405f', '#d06a80'), claw = '#fff0d2', navy = '#3f63b8';
+  if (!rider) { // it reads sitting on whatever it finished last
+    tome(s, 2.5, 0.3, 1.9, '#2f8f86', [0, 0.15, -0.3], 0.14); tome(s, 2.2, 0.26, 1.7, '#e0a02f', [0.05, 0.43, -0.32], -0.12); tome(s, 2.0, 0.24, 1.6, '#6b4fb8', [-0.03, 0.68, -0.3], 0.06);
+    tome(s, 0.95, 0.2, 0.7, '#c8443f', [1.55, 0.1, 0.75], 0.7); tome(s, 0.8, 0.17, 0.6, navy, [1.5, 0.28, 0.75], 0.35);
+  }
+  const spine = [[0, 1.2, -0.72], [0, 1.4, -0.45], [0, 1.85, -0.12], [0, 2.3, 0.0], [0, 2.8, -0.06], [0, 3.2, 0.0], [0, 3.42, 0.18]];
+  const girth = (k) => (k < 0.42 ? 0.47 + Math.sin(k / 0.42 * Math.PI * 0.7) * 0.12 : 0.56 - 0.35 * Math.min(1, (k - 0.42) / 0.33) ** 0.8);
+  s.add(tube(spine, girth, { steps: 22, sides: 14 }), skin, [0, 0, 0]).add(ball(0.49, 14, 10), skin, [0, 1.2, -0.7]);
+  // Its belly is a stack of pages.
+  for (let n = 0; n < 9; n++) { const k = 0.14 + n * 0.068, p = along(spine, k), q = along(spine, k + 0.02).sub(p).normalize(), r = girth(k); s.add(ball(1, 12, 7), n % 2 ? '#fff8e6' : '#f0dcb0', [0, p.y - q.z * r * 0.76, p.z + q.y * r * 0.76], [r * 0.72, 0.13, r * 0.4], [-0.22, 0, 0]); }
+  pairs((k, m) => {
+    s.add(ball(0.42, 13, 10), skin, [k * 0.42, low + 0.36, -0.42], [0.8, 0.95, 1.2]);
+    limb(s, m([[0.46, low + 0.38, -0.3], [0.62, low + 0.34, 0.2], [0.58, low + 0.14, 0.52]]), [0.3, 0.17], skin, claw, { paw: 0.2 });
+    s.add(tube(m([[0.38, 2.12, 0.04], [0.78, 1.8, 0.26], [0.72, 1.68, 0.72], [0.5, 1.78, 0.98]]), taper(0.19, 0.1), { steps: 9, sides: 9 }), skin, [0, 0, 0]).add(ball(0.14, 9, 7), skin, [k * 0.5, 1.78, 1.02], [0.9, 1, 1]);
+    for (let i = 0; i < 3; i++) s.add(cone(0.035, 0.16, 6), claw, [k * 0.42, 1.7 + i * 0.09, 1.14], 1, [HALF, 0, k * 0.9]);
+    // A bow tie, of course.
+    s.add(cone(0.21, 0.42, 5), '#2fb5a8', [k * 0.23, 2.66, 0.36], [1, 1, 0.5], [0, 0, k * HALF]);
+  });
+  s.add(ball(0.1, 9, 7), GOLD, [0, 2.66, 0.4]).add(ring(0.3, 0.06, TAU, 18), '#2fb5a8', [0, 2.72, -0.02], 1, [HALF + 0.15, 0, 0]);
+  // Books stand along its back, where other dragons have spikes.
+  for (let n = 0; n < 7; n++) { const k = 0.9 - n * 0.115; if (rider && k < 0.6 && k > 0.25) continue; const p = along(spine, k), q = along(spine, k + 0.02).sub(p).normalize(), r = girth(k), tall = 0.34 + Math.sin(n / 6 * Math.PI) * 0.2, at = [0, p.y + q.z * (r + tall * 0.3), p.z - q.y * (r + tall * 0.3)], tilt = [-1.1 + n * 0.08, 0, 0]; s.add(box(0.13, tall, 0.36), ['#2fb5a8', '#e0a02f', '#6b4fb8', '#e8604f'][n % 4], at, 1, tilt).add(box(0.075, tall * 1.02, 0.3), '#fff3d6', [at[0], at[1] + 0.02, at[2] - 0.03], 1, tilt); }
+  // The book it cannot put down.
+  const reading = new Painted(); openBook(reading, 1.05, '#2f8f86'); const book = reading.mesh();
+  all.add(s.mesh(), place(book, [0, 1.92, 1.12], [2.55, 0, 0]));
+
+  const t = new Painted(), path = [[0, 0, 0.1], [0.2, -0.15, -0.5], [0.95, -0.28, -0.85], [1.65, -0.1, -0.5], [1.9, 0.45, -0.1], [1.72, 1.0, 0.1]], end = along(path, 1);
+  t.add(tube(path, taper(0.36, 0.09), { steps: 18, sides: 10 }), down(10, 18, ['#a8405f', '#8a3050', '#5a2038']), [0, 0, 0]);
+  // It ends in the nib of a golden pen.
+  t.add(cyl(0.14, 0.12, 0.2, 12), '#2b2a4a', [end.x, end.y + 0.04, end.z], 1, [0, 0, 0.3]).add(slab([[0.24, 0.3], [0.17, 0.62], [0, 1.0], [-0.17, 0.62], [-0.24, 0.3], [0, 0]], 0.09), high(end.y, end.y + 1, '#ffb52e', '#ffe27a'), [end.x - 0.03, end.y + 0.1, end.z], 1, [0, 0, 0.3]).add(ball(0.055, 8, 6), '#2b2a4a', [end.x - 0.16, end.y + 0.52, end.z + 0.04]).add(box(0.025, 0.4, 0.11), '#2b2a4a', [end.x - 0.23, end.y + 0.76, end.z], 1, [0, 0, 0.3]).add(ball(0.09, 9, 7), '#3a3f9f', [end.x - 0.36, end.y + 1.16, end.z], [0.8, 1.25, 0.8], [0, 0, 0.3]);
+  const tail = place(t.mesh(), [0, 1.22, -0.95]); all.add(tail);
+
+  // Each wing is a book falling open: covers behind, page over page in front, on both sides.
+  const flaps = [-1, 1].map((side) => {
+    const w = mirrored(side, () => {
+      const f = new Painted(), leaf = (l, h) => slab([[0.3, -h * 0.34], [l * 0.55, -h * 0.56], [l, -h * 0.5], [l * 1.04, 0], [l, h * 0.5], [l * 0.55, h * 0.44], [0.3, h * 0.34], [0, 0]], 0.03), spot = (x, y, a) => [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
+      for (const a of [1.22, -0.5]) { f.add(slab([[0.3, -0.5], [2.55, -0.66], [2.55, 0.66], [0.3, 0.5], [0, 0]], 0.07), out(0, 0, 2.6, '#2a4488', '#4f78d8'), [0, 0, 0], 1, [0, 0, a]); for (const y of [-0.55, 0.55]) f.add(ball(0.16, 9, 7), GOLD, [...spot(2.45, y, a), 0], [1, 1, 0.55]); }
+      for (let i = 0; i < 8; i++) for (const d of [-1, 1]) {
+        const a = 1.12 - i * 0.215, l = 2.42 - i * 0.045, z = d * (0.05 + i * 0.026);
+        f.add(leaf(l, 1.12), out(0, 0, 2.4, '#d9b98a', '#fff0cc', '#fffbef'), [0, 0, z], 1, [0, 0, a]);
+        for (let n = 0; n < 3; n++) { const long = n === 1 ? 1.15 : 0.9, y = 0.4 - n * 0.13; f.add(slab([[long, 0], [long, 0.045], [0, 0.045], [0, 0]], 0.012), '#9a7564', [...spot(2.2 - long, y, a), z + d * 0.02], 1, [0, 0, a]); }
+        if (i % 3 === 0) f.add(slab([[0.2, 0], [0.2, 0.2], [0, 0.2], [0, 0]], 0.02), ['#e8604f', '#2fb5a8', '#8a6bd8'][i / 3], [...spot(0.92, 0.26, a), z + d * 0.02], 1, [0, 0, a]);
+      }
+      f.add(tube([[0, 0, 0], [0.35, 0.65, 0], [0.62, 1.35, 0]], taper(0.17, 0.09), { steps: 7, sides: 8 }), '#8a3050', [0, 0, 0]);
+      return f.mesh();
+    });
+    place(w, [side * 0.3, 2.25, -0.28], [0, 0, 0], 1.12); all.add(w); return w;
+  });
+
+  const h = new Painted(); skull(h, high(-0.3, 0.45, '#a8405f', '#d06a80'), '#fff3d6', '#6a2040', { snout: 0.94, gentle: true });
+  pairs((k, m) => {
+    // Horns rolled up like scrolls, with a quill tucked behind each ear.
+    h.add(cyl(0.12, 0.12, 0.62, 14), '#f5e0b0', [k * 0.42, 0.3, -0.12], 1, [HALF - 0.25, 0, 0]).add(ring(0.075, 0.018, TAU, 14), '#a87f4a', [k * 0.42, 0.225, 0.19], 1, [-0.25, 0, 0]).add(ring(0.03, 0.015, TAU, 10), '#a87f4a', [k * 0.42, 0.225, 0.192], 1, [-0.25, 0, 0]).add(ring(0.125, 0.026, TAU, 16), '#e8604f', [k * 0.42, 0.3, -0.12], 1, [-0.25, 0, 0]);
+    h.add(feather(1.15, 0.3), out(0, 0, 1.6, '#3f63b8', '#ffffff', '#ffffff'), [k * 0.36, 0.06, -0.2], 1, [-0.45, 0, -k * 0.85]).add(feather(0.62, 0.2), out(0, 0, 1, '#3f63b8', '#dfe8ff'), [k * 0.32, -0.04, -0.16], 1, [-0.35, 0, -k * 1.5]);
+    h.add(ring(0.185, 0.026, TAU, 24), GOLD, [k * 0.195, 0.13, 0.475], 1, [0, k * 0.12, 0]).add(tube(m([[0.375, 0.14, 0.45], [0.41, 0.15, 0.2], [0.4, 0.1, 0.0]]), taper(0.02, 0.02), { steps: 5, sides: 6 }), GOLD, [0, 0, 0]);
+  });
+  h.add(cyl(0.02, 0.02, 0.06, 6), GOLD, [0, 0.15, 0.49], 1, [0, 0, HALF]);
+  // Top marks, naturally.
+  h.add(cyl(0.27, 0.31, 0.2, 16), '#2b2a4a', [0, 0.42, -0.08], 1, [-0.12, 0, 0]).add(box(0.82, 0.06, 0.82), '#38376a', [0, 0.54, -0.09], 1, [-0.12, HALF / 2, 0, 'XYZ']).add(ball(0.05, 8, 6), GOLD, [0, 0.59, -0.09]).add(tube([[0, 0.58, -0.09], [0.3, 0.57, 0.08], [0.45, 0.5, 0.17], [0.47, 0.26, 0.2]], taper(0.02, 0.02), { steps: 9, sides: 6 }), GOLD, [0, 0, 0]).add(cone(0.06, 0.2, 8), GOLD, [0.47, 0.18, 0.2]);
+  const head = place(h.mesh(), [0, 3.5, 0.24], [0.2, 0, 0], 1.18), eye = stare('#2fa89a', head, 0.86); all.add(head);
+
+  // The story rises out of the book as a ribbon of light, with what happens in it.
+  const tale = new Painted(), swirl = Array.from({ length: 15 }, (_, i) => { const k = i / 14, a = 1.35 + k * TAU * 0.8, r = 0.35 + Math.sin(Math.min(1, k * 1.5) * HALF) * 1.75; return [Math.cos(a) * r, 2.15 + k * 3.1, Math.sin(a) * r * (k < 0.15 ? 1.6 : 1.05) + (1 - Math.min(1, k * 5)) * 0.75]; });
+  tale.add(tube(swirl, (k) => 0.018 + Math.sin(k * Math.PI) * 0.055, { steps: 60, sides: 6 }), down(6, 60, ['#fff6c9', '#ffd23d', '#ffb52e', '#ff9fd0', '#b9a0ff']), [0, 0, 0]);
+  for (const [k, r, c] of [[0.22, 0.13, '#fff6c9'], [0.36, 0.17, '#ffe04f'], [0.52, 0.12, '#ffffff'], [0.66, 0.18, '#ffe04f'], [0.8, 0.14, '#ffc9ec'], [1, 0.3, '#fff0a8']]) { const p = along(swirl, k); tale.add(spark(r), c, [p.x, p.y + 0.16, p.z + 0.05], 1, [0, 0, k * 5]); }
+  all.add(tale.glow(), place(halo(0.95, '#ffe48a', 0.85), [0, 2.35, 0.98], [-0.5, 0, 0]), place(halo(3.3, '#ffdf9a', 0.7), [0, 3, -0.95]));
+  const gem = heart('#ffc935', '#fff6c9', 0.1); all.add(place(gem, [0, 2.4, 0.56], [-0.2, 0, 0]));
+  // Books that would rather fly than wait on a shelf.
+  const flock = new T.Group();
+  ['#e8604f', '#6b4fb8', '#2fb5a8', '#e0a02f', '#3f63b8'].forEach((c, i) => { const b = new Painted(), a = i * TAU / 5 + 0.3; openBook(b, 0.55, c); flock.add(place(b.mesh(), [Math.cos(a) * 2.5, 4.3, Math.sin(a) * 2.1], [-0.9, -a + HALF, 0.15])); });
+  all.add(flock);
+  return { all, head, tail, eye, flaps, gem, mouth: [0, 3.3, 1.35], wide: 1.5, tumble: 1, spray: 1.15, reach: 3.2, seat: [-0.62, 2.2, 0.02], fold: 0.38, low: low, height: 5, tick: (t) => { flock.rotation.y = t * 0.35; flock.children.forEach((b, i) => { b.position.y = 4.35 + (i % 2) * 0.5 + Math.sin(t * 1.8 + i * 2) * 0.14; }); } };
+}
+
+const SCULPTS = [sun, moon, winter, mountain, storm, books];
 export function legend(n, { rider = null } = {}) {
   const root = new T.Group(), made = SCULPTS[n](!!rider);
   root.add(made.all);
@@ -504,8 +589,15 @@ const HINTS = [
     all.add(necks.mesh());
     return (t) => { for (const [g, eye, k] of sides) { g.rotation.y = k * 0.38 + Math.sin(t * 0.9 + k) * 0.16; eye.scale.y = (t + k) % 5 < 0.12 ? 0.1 : 1; } };
   },
+  (h, all) => { // a small cap, one quill, and a first book
+    const s = new Painted(), b = new Painted();
+    s.add(cyl(0.24, 0.29, 0.16, 14), '#2b2a4a', [0, 0.5, -0.03]).add(brick(0.74, 0.05, 0.74, 0.02), '#38376a', [0, 0.6, -0.03], 1, [0, HALF / 2, 0]).add(tube([[0, 0.64, -0.03], [0.28, 0.63, 0.12], [0.42, 0.56, 0.2], [0.43, 0.38, 0.22]], taper(0.018, 0.018), { steps: 8, sides: 6 }), GOLD, [0, 0, 0]).add(cone(0.055, 0.17, 8), GOLD, [0.43, 0.3, 0.22]).add(feather(0.8, 0.23), out(-0.4, 0.2, 0.9, '#3f63b8', '#ffffff'), [-0.42, 0.18, -0.12], 1, [-0.3, 0, 0.55]);
+    openBook(b, 0.62, '#2f8f86');
+    all.add(place(b.mesh(), [0, 0.6, 0.72], [-0.5, 0, 0]));
+    h.add(s.mesh());
+  },
 ];
-const IRIS = ['#ff7a1f', '#ffe28a', '#8f6bf0', '#ffb52e', '#b06bff'];
+const IRIS = ['#ff7a1f', '#ffe28a', '#8f6bf0', '#ffb52e', '#b06bff', '#2fa89a'];
 export function little(n, look, stage) {
   const g = dragon({ ...look, stage, iris: IRIS[n] }), d = g.userData;
   d.tick = HINTS[n](d.head, d.all, stage, look);

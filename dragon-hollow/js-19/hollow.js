@@ -25,7 +25,7 @@ const FOLK = {
 const NEST = [0, -3.2];
 // How much room a dragon needs once it is grown, and its model's scale as a hatchling, a youngster and full grown.
 const ROOM = 1.6, SIZE = [0.55, 0.78, 1];
-const huge = (i, stage = 2) => stage === 2 && BABIES[i]?.rarity === 3; // the legendary ones need more room still
+const huge = (i, stage = 2) => stage === 2 && BABIES[i]?.sculpt !== undefined; // the ones with a sculpt of their own need more room still
 
 export class Hollow extends World {
   constructor(canvas, { flowers, coat, ride }) {
@@ -143,11 +143,11 @@ export class Hollow extends World {
     this.bodies = [];
     const taken = [];
     list.forEach(({ i, name, stage }) => {
-      const r = rng('home' + i), room = ROOM + (BABIES[i].rarity === 3 ? 0.7 : 0); // enough to grow up in, so nobody ever has to move
+      const r = rng('home' + i), room = ROOM + (BABIES[i].sculpt !== undefined ? 0.7 : 0); // enough to grow up in, so nobody ever has to move
       let at = [0, 6], most = -9;
       for (let k = 0; k < 600; k++) {
         const a = r() * Math.PI * 2, d = 3.4 + Math.sqrt(r()) * 9.6, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95 + 1;
-        if (!this.isFree(x, z, BABIES[i].rarity === 3 && k < 400 ? 2.5 : 0.35 + room * 0.65) || this.onPath(x, z)) continue;
+        if (!this.isFree(x, z, BABIES[i].sculpt !== undefined && k < 400 ? 2.5 : 0.35 + room * 0.65) || this.onPath(x, z)) continue;
         const gap = Math.min(0, ...taken.map(([u, v, s]) => Math.hypot(u - x, v - z) - s - room))
           - Object.values(FOLK).filter((f) => Math.abs(f.at[0] - x) < 1.9 && z > f.at[1] && z - f.at[1] < 4.6).length; // not in front of a host
         if (gap > most) { most = gap; at = [x, z]; }
@@ -373,7 +373,7 @@ export class Hollow extends World {
   focus(point, zoom) {
     this.pan = this.glide = null;
     // A legendary one is so tall that the view has to stand back to get its head in.
-    const tall = point && zoom === 1 && Object.values(this.people).some((who) => BABIES[who.baby]?.rarity === 3 && who.group.position.distanceTo(point) < 0.3);
+    const tall = point && zoom === 1 && Object.values(this.people).some((who) => BABIES[who.baby]?.sculpt !== undefined && who.group.position.distanceTo(point) < 0.3);
     if (tall) super.focus(point.clone().add(new T.Vector3(0, 0, -2.1)), 1.5); else super.focus(point, zoom);
   }
   moveCamera(dt, snap) {

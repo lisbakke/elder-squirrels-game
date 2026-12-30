@@ -2,6 +2,7 @@
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
 import { raise, repace, PACE } from './growing.js';
 import { carryOver } from './eggs.js';
+import { freshStory } from './story.js';
 import { START } from './chess-logic.js';
 
 const KEY = 'dragon-hollow:v1';
@@ -22,12 +23,13 @@ const fresh = () => ({
   flowers: 0,
   caught: 0,      // fibbing dragons found out
   chess: { rating: START, solved: 0, seen: [], met: {} }, // how good she is getting, the puzzles she has had, and how often she met each idea
+  story: freshStory(), // how much of the hollow's story she has heard (see story.js)
   settings: { sound: true, ambience: true },
 });
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* start fresh */ }
-export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ...saved?.settings } };
+export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ...saved?.settings }, story: { ...freshStory(), ...saved?.story } };
 // The first chess puzzles started too high for a beginner, and did not explain themselves.
 if (!store.chess.met) Object.assign(store.chess, { rating: Math.min(store.chess.rating, START + 60), met: {} });
 // Somebody whose dragons hatched before they could grow deserves to be told.

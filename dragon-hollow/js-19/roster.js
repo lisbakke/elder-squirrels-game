@@ -2,7 +2,7 @@
 // This file knows nothing about drawing: `look` feeds dragon.js (small) and epic.js (full grown).
 //   rarity   0 Common, 1 Rare, 2 Epic, 3 Legendary (what that costs is in eggs.js)
 //   element  what drifts around it once it is full grown (see ELEMENTS in epic.js)
-//   legend   Legendary only: which sculpt in legends.js it has
+//   sculpt   only for those with a body of their own: which one in legends.js
 //   quest    Legendary only, and optional: { game id: how many perfect games }, see eggs.js
 export const BABIES = [
   // name (only a suggestion), rarity, element, skin, belly, wings, horns, extra, spots
@@ -35,4 +35,5 @@ export const BABIES = [
   ['Evermist', 3, 'frost', '#e4f6ff', '#ffffff', '#5cb8f2', 'none', null, null, 2],
   ['Oldwood', 3, 'petal', '#2f9f7e', '#f3e8b8', '#ff9cc6', 'none', null, null, 3],
   ['Tempest', 3, 'storm', '#33264f', '#8a5ae0', '#f0653f', 'none', null, null, 4],
-].map(([name, rarity, element, skin, belly, wings, horns, extra, spots, legend]) => ({ name, rarity, element, legend, look: { skin, belly, wings, horns, extra, spots } }));
+  ['Folio', 3, 'page', '#a8405f', '#fff3d6', '#3f63b8', 'none', 'specs', null, 5, { word: 4, hoards: 4, trail: 2 }],
+].map(([name, rarity, element, skin, belly, wings, horns, extra, spots, sculpt, quest]) => ({ name, rarity, element, sculpt, quest, look: { skin, belly, wings, horns, extra, spots } }));

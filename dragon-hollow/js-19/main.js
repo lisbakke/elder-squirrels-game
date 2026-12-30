@@ -8,6 +8,8 @@ import { store, save, deal, growingIsNews } from './store.js';
 import { STAGES, stageFor, gamesToGo, readyToGrow, newborn, favorite, worth, stillGrowing } from './growing.js';
 import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
 import { keepUpToDate, versionLabel } from './update.js';
+import { nextPart, heard, letters, finished, isName, canGuess } from './story.js';
+import { OPENING, RHYME, PAGES, GREAT, NOTES, GUESSED, ENDING, NAME } from './data/tale.js';
 import { canAdd, startsFresh, steps, oneTap, add } from './homescreen.js';
 import { countPlays } from './plays.js';
 import fireword from './fireword.js';
@@ -124,6 +126,7 @@ function placeLabels() {
 function talk({ face, name, text, more = [], yes, no, then, other, also }) {
   const close = () => { $('talk').close(); world.focus(null); document.body.classList.remove('watching'); };
   document.body.classList.add('watching');
+  $('talk').classList.remove('tale');
   $('talk').oncancel = (e) => { if (!no) e.preventDefault(); else { world.focus(null); document.body.classList.remove('watching'); other?.(); } };
   $('talk').replaceChildren(
     el('img.face', { src: pic(face), alt: '' }), el('h2', { tabIndex: -1, autofocus: true }, name), el('p', {}, text), ...more,
@@ -181,7 +184,7 @@ function visitBaby(kid) {
       quick('Change the name', () => nameIt(kid.i, kid.name, () => {})),
       store.home.includes(kid.i) ? !flying && !(mine && little) && quick('Move to the cave', () => { store.home = store.home.filter((i) => i !== kid.i); moved(); }) : quick('Live in the village', () => moveIn(kid)))],
     yes: flying ? 'Keep flying' : grown ? `Fly on ${kid.name}!` : mine ? 'Pat, pat!' : 'Come along with me!', then: flying ? null : grown ? () => mountUp(kid.i) : mine ? pat : () => { bring(kid.i); sfx.pat(); },
-    also: flying ? [`Back to my ${COATS[store.coat].name} dragon`, () => mountUp(null)] : grown || (little && !mine) ? ['Pat, pat!', pat] : null,
+    also: flying ? [finished(store) ? 'Back to Wonder' : `Back to my ${COATS[store.coat].name} dragon`, () => mountUp(null)] : grown || (little && !mine) ? ['Pat, pat!', pat] : null,
     no: `Bye, ${kid.name}!`, other: refresh,
   });
 }
@@ -232,6 +235,7 @@ function play(game) {
       store.played[game.id] = [...new Set([...(store.played[game.id] ?? []), run.state.key])];
       const news = warm(store, game.id, perfect ? 'perfect' : won && !poor ? 'good' : 'tried', game.id === 'chess' ? LEVELLESS : run.level);
       store.flowers++;
+      if (store.story.told.length) store.story.games++;
       const pal = kidOf(store.buddy);
       if (pal && pal.stage < 2) pal.games += worth(pal, game.id); // however it went
       save();
@@ -280,7 +284,7 @@ function finish(game, text, won, news) {
     text: `${text}${ready ? '' : cheer}`,
     more: news ? [el('div.warmer', {}, el('b', {}, `${news.how === 'perfect' ? 'Perfect! ' : ''}+${plural(news.got, 'flame')}`), bar(store.egg), el('span', {}, `${eggLine(store.egg)}.${news.feat ? ' That counts for the quest!' : ''}`))] : [],
     yes: ready ? 'What is that noise?' : growing ? 'Look, somebody is wiggling!' : 'Play another', no: ready || growing ? null : 'Back to the hollow',
-    then: () => (ready ? hatch() : growing ? growUp() : play(game)), other: refresh,
+    then: () => (ready ? hatch() : growing ? growUp() : storyThen(() => play(game))), other: () => storyThen(refresh),
   });
 }
 
@@ -351,6 +355,7 @@ function chooseBuddy() {
 function settle() {
   refresh();
   if (readyToGrow(store.babies).length) growUp();
+  else if (nextPart(store, true)) storyThen(settle, true);
   else if (!store.rideTold && store.babies.some((b) => b.stage === 2)) tellRiding();
   else if (!store.eggsTold) tellEggs();
   else if (needsBuddy()) chooseBuddy();
@@ -424,6 +429,119 @@ function nameIt(i, was, then) {
   talk({ face: 'baby' + i, name: store.babies.some((b) => b.i === i) ? 'A new name?' : 'It hatched!', text: 'What shall we call this little dragon?', more: [box], yes: 'That is the one!', then: give });
 }
 
+// ---------- the story ----------
+
+// Tells the next part if there is one, and then goes on with whatever was about to happen.
+function storyThen(then, soon = false) {
+  const part = nextPart(store, soon);
+  if (!part) { then(); return; }
+  const heardIt = () => { store.story.told.push(part.key); save(); then(); };
+  const { key, i, n } = part;
+  if (key === 'start') tell(OPENING.map((t) => ['hazel', 'Hazel', t]), 'Hazel, keeper of the eggs', heardIt);
+  else if (key === 'end') ending(heardIt);
+  else if (key.startsWith('hum')) tell([['egg' + i, 'It talks in its sleep', GREAT[i].hums[n]]], '', heardIt, 'Shh...');
+  else if (key.startsWith('great')) tellGreat(i, heard(store).length, heardIt);
+  else tellPage(PAGES[n], heardIt);
+}
+
+// One card after another: [who, name, words, something more to show].
+function tell(cards, first, then, last = 'I will find out!') {
+  const show = (n) => {
+    const [who, name, text, more] = cards[n], end = n === cards.length - 1;
+    const near = world.people[who === 'me' ? '' : who];
+    if (near) world.focusHost(who); else if (who === 'me') world.focus(world.player.position, 0.66);
+    talk({ face: who === 'me' ? 'coat-' + store.coat : who, name: (n === 0 && first) || name, text, more: more ? [more] : [], yes: end ? last : 'Go on', then: () => (end ? then() : show(n + 1)) });
+    $('talk').classList.add('tale');
+  };
+  show(0);
+}
+const small = (title) => title[0].toLowerCase() + title.slice(1);
+const nameOf = (i) => kidOf(i)?.name ?? GREAT[i].title;
+const tile = (t) => el(`b.rune${t ? '' : '.none'}`, {}, t || '?');
+function tellGreat(i, before, then) {
+  const { title, text, letter } = GREAT[i];
+  sfx.gold();
+  tell([...text.map((t, n) => ['baby' + i, nameOf(i), t, n === text.length - 1 && el('div.runes', {}, tile(letter))]), ['hazel', 'Hazel', NOTES[before]]], `${nameOf(i)}, ${small(title)}`, then, 'Into the Story book!');
+}
+function tellPage(page, then) {
+  const { who, title, text, fibs } = page, { name } = world.people[who];
+  if (!fibs) { tell(text.map((t) => [who, name, t]), title, then, 'Into the Story book!'); return; }
+  const ask = (say) => {
+    world.focusHost(who);
+    talk({ face: who, name: title, text: say, more: [el('div.shelf', {}, fibs.map(([claim, no]) => el('button.pick.claim', { type: 'button', onclick: () => {
+      wake();
+      $('talk').close();
+      if (no) { sfx.soft(); ask(no); } else { sfx.good(); tell([[who, name, page.after2]], '', then, 'Into the Story book!'); }
+    } }, claim)))] });
+    $('talk').classList.add('tale');
+  };
+  ask(text[0]);
+}
+
+function ending(then) {
+  let wrong = 0;
+  const card = ([who, name, text]) => (typeof who === 'number' ? ['baby' + who, nameOf(who), text] : [who, name, text]);
+  const spell = (say) => {
+    const box = el('input.answer', { id: 'word', maxLength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, 'aria-label': 'The name' });
+    box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('talk').querySelector('.answers .big').click(); } };
+    world.focusHost('hazel');
+    talk({ face: 'hazel', name: 'The seventh name', text: say, more: [el('div.runes', {}, letters(store).map(tile)), box], yes: 'That is her name!', then: () => {
+      if (!isName(box.value)) { sfx.soft(); spell(ENDING.wrong[Math.min(wrong++, ENDING.wrong.length - 1)]); return; }
+      sfx.gold();
+      tell(ENDING.named.map(card), '', () => guess(ENDING.who), 'I think I know');
+    } });
+    $('talk').classList.add('tale');
+  };
+  const guess = (say) => {
+    talk({ face: 'hazel', name: 'Who is she?', text: say, more: [el('div.brood.pickone.who', {}, [...Object.keys(ENDING.notHer), 'me'].map((who) => el('button.kid', { type: 'button', onclick: () => {
+      wake();
+      $('talk').close();
+      if (who !== 'me') { sfx.soft(); guess(ENDING.notHer[who]); return; }
+      sfx.win();
+      mountUp(null);
+      tell(ENDING.found.map(card), '', () => {
+        store.coat = 'wonder';
+        mountUp(null);
+        sfx.win();
+        tell([['me', 'Wonder', ENDING.last]], '', then, 'Yes!');
+      });
+    } }, face(who === 'me' ? 'coat-' + store.coat : who), who === 'me' ? 'My own dragon' : world.people[who].name)))] });
+    $('talk').classList.add('tale');
+  };
+  spell(store.story.guessed ? ENDING.known : ENDING.letters);
+}
+
+// The Story book: everything she has found out so far, to read again.
+function openStory() {
+  const { told } = store.story, all = Object.keys(GREAT).map(Number), awake = heard(store), got = letters(store), pages = PAGES.filter((_, n) => told.includes('page' + n));
+  if (!told.includes('start')) { sheet('The Story book', el('p', {}, store.flowers ? 'Hazel has something to tell you. Come back to the hollow and listen.' : 'It is still empty. Finish a game first, and then Hazel has something to tell you.')); return; }
+  const entry = (who, title, ...text) => el('details.entry', {}, el('summary', {}, face(who), title), text.flat().map((t) => (typeof t === 'string' ? el('p', {}, t) : t)));
+  const note = el('p.fine', { role: 'status' }), box = el('input.answer', { id: 'guess', maxLength: 12, autocomplete: 'off', spellcheck: false, 'aria-label': 'What is the name?' });
+  const tryIt = () => {
+    if (!box.value.trim()) return;
+    if (!isName(box.value)) { sfx.soft(); note.textContent = 'Hmm. Nothing stirs. That is not it, or not yet.'; return; }
+    store.story.guessed = true;
+    save();
+    sfx.gold();
+    $('sheet').close();
+    tell([['hazel', 'Hazel', GUESSED]], '', refresh, 'I will wake them all!');
+  };
+  box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); tryIt(); } };
+  const solved = store.story.guessed || finished(store);
+  sheet('The Story book',
+    el('p.rhyme', {}, RHYME),
+    got.length && [el('h3', {}, solved ? 'Her name' : 'The letters'), el('div.runes', {}, solved ? [...NAME].map(tile) : all.map((_, n) => tile(got[n])))],
+    canGuess(store) && el('div.guess', {}, el('p', {}, 'Can you see a name in them already?'), box, el('button.small', { type: 'button', onclick: () => { wake(); tryIt(); } }, 'Is it this?'), note),
+    el('h3', {}, 'The great dragons'),
+    awake.map((i) => entry('baby' + i, `${nameOf(i)}, ${small(GREAT[i].title)}`, GREAT[i].text, el('div.runes', {}, tile(GREAT[i].letter)))),
+    awake.length < all.length && el('p.fine', {}, `Still asleep: ${all.filter((i) => !awake.includes(i)).map((i) => small(GREAT[i].title)).join(', ')}. Each one hatches from a Legendary egg.`),
+    el('h3', {}, 'What people have kept'),
+    entry('hazel', 'Hazel\'s tale', OPENING),
+    pages.map((p) => entry(p.who, p.title, p.fibs ? [p.fibs.map(([t]) => t).join('\n'), p.after2] : p.text)),
+    pages.length < PAGES.length && !finished(store) && el('p.fine', {}, 'Somebody in the hollow has kept something else. Keep playing, and they will remember.'),
+    finished(store) && entry('coat-' + store.coat, 'Wonder', ENDING.named.concat(ENDING.found).map(([, , t]) => t)));
+}
+
 // ---------- sheets ----------
 
 function sheet(title, ...content) {
@@ -482,9 +600,9 @@ function openSettings() {
   const set = store.settings, sound = (on, birds) => () => { set.sound = on; set.ambience = birds; save(); soundChanged(); if (on) sfx.good(); openSettings(); };
   sheet('Settings',
     el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start. Dragon Chess starts easy and finds your level by itself.'),
-    el('h3', {}, 'My dragon'),
+    el('h3', {}, finished(store) ? 'Wonder' : 'My dragon'),
     store.ride !== null && el('p.fine', {}, `You are flying on ${kidOf(store.ride).name}. Pick a color to switch back.`),
-    el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.ride === null && store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.ride === null && store.coat === id, onclick: () => { store.coat = id; sfx.tap(); mountUp(null); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
+    el('div.coats', {}, Object.entries(COATS).filter(([, c]) => !c.secret || finished(store)).map(([id, c]) => el(`button.coat${store.ride === null && store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.ride === null && store.coat === id, onclick: () => { store.coat = id; sfx.tap(); mountUp(null); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
     el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, sound(true, true)), option('Just the games', set.sound && !set.ambience, sound(true, false)), option('Off', !set.sound, sound(false, set.ambience))),
     canAdd() && el('button.small.to-home', { type: 'button', onclick: () => { $('sheet').close(); homeScreen(); } }, 'Put this game on my Home Screen'),
     el('p.version', {}, versionLabel));
@@ -550,14 +668,14 @@ async function start() {
     document.body.append(dot);
     setTimeout(() => dot.remove(), 700);
   };
-  for (const [id, open] of [['eggs', openEggs], ['dragons', openDragons], ['games', openGames], ['settings', openSettings]]) $(id).onclick = () => { wake(); sfx.tap(); open(); };
+  for (const [id, open] of [['eggs', openEggs], ['dragons', openDragons], ['games', openGames], ['story', openStory], ['settings', openSettings]]) $(id).onclick = () => { wake(); sfx.tap(); open(); };
   refresh();
   await document.fonts?.ready;
   $('loading').remove();
   if (isReady(store.egg, store)) hatch(); // the page closed just before an egg hatched
   else if (!store.met) welcome();
   else if (growingIsNews) tellGrowing();
-  else if (readyToGrow(store.babies).length || !store.eggsTold || needsEgg() || needsBuddy() || (!store.rideTold && store.babies.some((b) => b.stage === 2))) settle(); // the page closed before these were told
+  else if (readyToGrow(store.babies).length || !store.eggsTold || needsEgg() || needsBuddy() || nextPart(store, true) || (!store.rideTold && store.babies.some((b) => b.stage === 2))) settle(); // the page closed before these were told
   else try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it was only a request */ }
   const busy = () => active || world.hatching || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
   keepUpToDate(() => !busy(), () => Promise.resolve());
