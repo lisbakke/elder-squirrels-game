@@ -47,8 +47,13 @@ body { background: #c3b8f2; }
 @keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
 
 .brood { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; margin-top: 12px; }
-.kid { display: grid; justify-items: center; padding: 6px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.2 'Baloo 2', sans-serif; text-align: center; overflow-wrap: anywhere; }
+.kid { display: grid; align-content: start; justify-items: center; padding: 6px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.2 'Baloo 2', sans-serif; text-align: center; overflow-wrap: anywhere; }
 .kid img { width: 76px; height: 76px; object-fit: contain; }
+.answers .second { background: var(--paper); }
+button.kid { cursor: pointer; color: inherit; }
+.kid small { font: 400 14px/1.15 'Atkinson Hyperlegible', sans-serif; }
+.brood.grew { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; max-height: 38dvh; overflow-y: auto; margin-bottom: 10px; }
+.brood.grew img { width: 52px; height: 52px; }
 .kid.egg { background: #fff; } .kid.egg img { width: 56px; height: 76px; }
 .coats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .coat { display: grid; justify-items: center; padding: 4px; border: 2px solid var(--ink); border-radius: 15px; background: #fff; }

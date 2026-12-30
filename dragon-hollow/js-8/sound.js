@@ -130,8 +130,16 @@ export const sfx = {
     voice(R.baby, 0.8, 1.1, 0.2);
     voice(R.puff, 1.35, { len: 0.3, volume: 0.2, from: 900, to: 1800 });
   },
-  greet: (id, kind) => {
-    if (id.startsWith('baby')) return voice(R.baby, 0, 0.88 + ((+id.slice(4) * 5) % 9) * 0.05);
+  // Crystals climb, wings beat, and the voice that comes out is deeper than it was.
+  grow: (stage) => {
+    ring([523, 659, 784, 1047, 1319, 1568], { gap: 0.18, volume: 0.09, len: 1 });
+    take('wing', { volume: 0.4, at: 1.3 }); take('wing', { volume: 0.4, at: 1.65, rate: 0.9 });
+    if (stage < 2) voice(R.baby, 1.9, 0.68, 0.2);
+    else { take('roar', { volume: 0.5, at: 1.8, rate: 1.15 }); voice(R.flame, 2.1, 0.9, 0.35); }
+  },
+  greet: (id, kind, stage = 0) => {
+    const own = ((+id.slice(4) * 5) % 9) * 0.05;
+    if (id.startsWith('baby') && stage < 2) return voice(R.baby, 0, (stage ? 0.62 : 0.88) + own);
     if (kind !== 'dragon') return voice(squirrelHello, 0, id === 'walnut' ? 0.82 : 0.94);
     voice(R.hello(id));
     take('growl', { volume: 0.16, rate: { moss: 0.9, ember: 1.35, opal: 1.45 }[id] ?? 1.2 }); // a real throat under the made-up one

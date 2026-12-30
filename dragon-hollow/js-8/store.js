@@ -1,13 +1,17 @@
 // Everything Dragon Hollow remembers, in this browser, under its own name.
 // Elder Squirrels can live on the same site, so its saves must never be read or touched here.
+import { raise } from './growing.js';
+
 const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
   level: 3,       // 0 Hatchling, 1 Flyer, 2 Fire-breather, 3 Legendary
   coat: 'sky',    // the player's own dragon
+  ride: null,     // the full-grown dragon she flies on instead, by its `i`
+  rideTold: false, // has she heard that full-grown dragons can be ridden?
   played: {},     // game id -> puzzles already played
   progress: {},   // game id -> the puzzle in hand, so leaving never loses anything
   warm: [],       // games finished for the egg in the nest
-  babies: [],     // { i, name }, in hatching order
+  babies: [],     // { i, name, games, stage }, in hatching order (see growing.js)
   flowers: 0,
   caught: 0,      // fibbing dragons found out
   settings: { sound: true, ambience: true },
@@ -16,6 +20,9 @@ const fresh = () => ({
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* start fresh */ }
 export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ...saved?.settings } };
+// Somebody whose dragons hatched before they could grow deserves to be told.
+export const growingIsNews = store.babies.some((b) => b.games === undefined);
+store.babies = raise(store.babies, store.warm.length);
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* play on without saving */ }
 }
