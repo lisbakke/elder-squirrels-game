@@ -10,9 +10,14 @@ body { background: #c3b8f2; }
 .label.tiny { font-size: 15px; padding: 0 9px; border-radius: 11px; }
 .big, .small { text-wrap: balance; }
 
-.flame { display: inline-block; width: 30px; height: 36px; background: #d9cfe0; clip-path: path('M15 1C17 9 27 13 27 23A12 12 0 0 1 3 23C3 17 7 15 8 10C11 12 12 14 12 16C15 12 16 7 15 1Z'); }
-.flame.lit { background: radial-gradient(circle at 50% 78%, #ffe25e 0 22%, #ff9a2e 46%, #e8483f 72%); }
-#warm { display: flex; flex: none; gap: 2px; }
+/* How warm an egg is. */
+.bar { height: 16px; width: 100%; border: 2px solid var(--ink); border-radius: 9px; background: #e6dcef; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffd23d, #ff8a2e 60%, #e8483f); }
+#warm { flex: none; width: 34%; }
+#warm:empty { display: none; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.warmer { display: grid; gap: 5px; margin: 0 0 4px; font-size: 18px; }
+.warmer b { font: 700 24px/1.1 'Baloo 2', sans-serif; color: #b8431c; }
 .pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
 .pair.even { grid-template-columns: 1fr 1fr; }
 .three { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 9px; }
@@ -50,7 +55,7 @@ body { background: #c3b8f2; }
 
 .brood { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; margin-top: 12px; }
 .kid { display: grid; align-content: start; justify-items: center; padding: 6px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.2 'Baloo 2', sans-serif; text-align: center; overflow-wrap: anywhere; }
-.kid img { width: 76px; height: 76px; object-fit: contain; }
+.kid img { display: block; width: 76px; height: 76px; object-fit: contain; }
 .brood.pickone { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 42dvh; overflow-y: auto; }
 .kid .with { padding: 0 7px; border-radius: 8px; background: var(--sun); font-weight: 700; }
 .loved { display: block; font-style: normal; font-weight: 700; color: var(--leaf); }
@@ -60,7 +65,15 @@ button.kid { cursor: pointer; color: inherit; }
 .kid small { font: 400 14px/1.15 'Atkinson Hyperlegible', sans-serif; }
 .brood.grew { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; max-height: 38dvh; overflow-y: auto; margin-bottom: 10px; }
 .brood.grew img { width: 52px; height: 52px; }
-.kid.egg { background: #fff; } .kid.egg img { width: 56px; height: 76px; }
+.kid.rare { background: #bfe6f5; } .kid.epic { background: #e2c4ff; } .kid.legendary { background: #ffe08a; }
+.kid .bar { width: 88%; height: 13px; margin: 3px 0 2px; }
+.kid.nesting { box-shadow: 0 0 0 4px var(--sun); }
+.kid.legend { grid-column: 1 / -1; padding: 10px; }
+.shadow img { width: 190px; height: 190px; filter: brightness(0) drop-shadow(0 0 9px #ff9a2e); }
+.quest, .perfect { margin: 6px 0 0; padding: 0; list-style: none; font: 400 17px/1.35 'Atkinson Hyperlegible', sans-serif; text-align: left; }
+.quest li::before { content: '○ '; } .quest .did::before { content: '✓ '; } .quest .did { color: var(--leaf); font-weight: 700; }
+#sheet h3 small { font: 400 16px/1 'Atkinson Hyperlegible', sans-serif; }
+.cavern { padding: 10px; border-radius: 20px; background: #3c3350; } .cavern .brood { margin-top: 0; }
 .coats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .coat { display: grid; justify-items: center; padding: 4px; border: 2px solid var(--ink); border-radius: 15px; background: #fff; }
 .coat img { width: 78px; height: 78px; object-fit: contain; }
@@ -136,5 +149,13 @@ button.kid { cursor: pointer; color: inherit; }
 .man svg { display: block; width: 100%; height: 100%; }
 .man.held { z-index: 2; transition: none; filter: drop-shadow(0 5px 4px #35264d66); }
 .spark.half { background: linear-gradient(0deg, #ffd9a8 55%, #fff 55%); }
-.chess-line { justify-content: flex-start; min-height: 42px; } .chess-line em { font-style: normal; }
+/* What Rook says has room of its own, always the same, so the board never jumps. */
+#puzzle:has(.chess) .asks { display: none; }
+.chess-says { flex: none; height: 138px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 17px; background: #fff; overflow-y: auto; }
+.chess-says div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chess-says b { font-size: 18px; line-height: 1.2; } .chess-says p { margin: 5px 0 0; font-size: 17px; line-height: 1.25; }
+.chess-says .sparks { flex: none; gap: 3px; min-height: 0; } .chess-says .spark { width: 14px; height: 17px; }
+.chess-buttons { display: grid; gap: 9px; } .chess-buttons.two, .chess-buttons:has(.small) { grid-template-columns: auto minmax(0, 1fr); }
+.sq.marked { box-shadow: inset 0 0 0 4px #b8322b; }
+@media (max-height: 640px) { .chess-says { height: 112px; padding-block: 5px; } .chess-says b { font-size: 17px; } .chess-says p { margin-top: 2px; font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .man { transition: none; } }

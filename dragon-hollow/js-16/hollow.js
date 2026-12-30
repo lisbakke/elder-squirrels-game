@@ -25,13 +25,11 @@ const NEST = [0, -3.2];
 const ROOM = 1.6, SIZE = [0.55, 0.78, 1];
 
 export class Hollow extends World {
-  constructor(canvas, { flowers, coat, ride, buddy, babies, next }) {
+  constructor(canvas, { flowers, coat, ride }) {
     super(canvas, { flowers, landmarkCount: 0 });
     this.camera.far = 300; // zoomed out, the hills are a long way off
     this.camera.updateProjectionMatrix();
     this.setMount(coat, ride);
-    this.setBabies(babies, buddy);
-    this.setEgg(next);
   }
 
   buildLight() {
@@ -101,6 +99,12 @@ export class Hollow extends World {
       this.people[id] = { id, group: g, name: f.name, host: true, phase: f.at[0] * 1.7, face: f.face, hop: 0 };
       this.blocks.push([...f.at, 0.8 * f.size]);
     }
+    // The cave is somewhere to go, too. It has no face, only a doorway.
+    const door = new T.Group();
+    door.position.set(-9.7, 0, -1.4);
+    door.userData = { head: new T.Group(), height: 2.7, kind: 'cave' };
+    this.scene.add(door);
+    this.people.cave = { id: 'cave', group: door, name: 'Dragon cave', host: false, phase: 0, face: 0, hop: 0 };
     this.player = new T.Group();
     this.player.position.set(0, 0, 3.4);
     this.player.scale.setScalar(0.85);
@@ -114,22 +118,29 @@ export class Hollow extends World {
     this.ride = ride;
     this.mount = { hop: 0, phase: 1, breath: 0 };
     this.player.scale.setScalar(ride === null ? 0.85 : 0.92);
-    this.player.clear();
+    for (const old of [...this.player.children]) this.drop(old);
     this.player.add(g);
     this.player.userData = g.userData;
   }
 
+  // Takes something out of the hollow, and out of the phone's memory.
+  drop(...things) {
+    for (const g of things) { g?.removeFromParent(); g?.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  }
+
+  // The dragons in `list` are out in the hollow. `all` are hers, wherever they are, for their pictures.
   // Little dragons live all over the hollow, and take more room as they grow.
   // The one coming along stays by the player, and its own place is kept for it.
-  setBabies(list, buddy = null) {
+  setBabies(list, buddy = null, all = list) {
     const me = this.player.position, was = this.people['baby' + buddy]?.group.position.clone();
     this.buddy = buddy;
-    for (const id of Object.keys(this.people)) if (id.startsWith('baby')) { this.scene.remove(this.people[id].group); delete this.people[id]; }
-    this.stages = Object.fromEntries(list.map((b) => [b.i, b.stage]));
+    const before = {};
+    for (const id of Object.keys(this.people)) if (id.startsWith('baby')) { before[id] = this.people[id]; delete this.people[id]; }
+    this.stages = Object.fromEntries(all.map((b) => [b.i, b.stage]));
     this.bodies = [];
     const taken = [];
     list.forEach(({ i, name, stage }) => {
-      const r = rng('home' + i), g = baby(i, stage), room = ROOM; // enough to grow up in, so nobody ever has to move
+      const r = rng('home' + i), room = ROOM; // enough to grow up in, so nobody ever has to move
       let at = [0, 6], most = -9;
       for (let k = 0; k < 600; k++) {
         const a = r() * Math.PI * 2, d = 3.4 + Math.sqrt(r()) * 9.6, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95 + 1;
@@ -143,11 +154,14 @@ export class Hollow extends World {
       if (i === this.ride) return; // out flying, but its place is kept
       if (i === buddy) at = was ? [was.x, was.z] : this.nearestFree(me.x - 1.5, me.z + 0.5);
       else if (stage === 2) this.bodies.push([...at, 1]);
+      const old = before['baby' + i], g = old?.stage === stage ? old.group : baby(i, stage);
+      if (g === old?.group) delete before['baby' + i];
       g.position.set(at[0], 0, at[1]);
-      g.rotation.y = r.range(-0.6, 0.6);
+      g.rotation.set(0, r.range(-0.6, 0.6), 0);
       this.scene.add(g);
       this.people['baby' + i] = { id: 'baby' + i, baby: i, stage, group: g, name, host: false, phase: i * 1.3, face: g.rotation.y, hop: 0 };
     });
+    this.drop(...Object.values(before).map((who) => who.group));
   }
 
   // Full-grown dragons are too big to fly through. They count only for finding the way,
@@ -218,7 +232,7 @@ export class Hollow extends World {
         const big = baby(who.baby, g.stage), old = who.group;
         big.position.set(old.position.x, 0, old.position.z);
         big.rotation.y = old.rotation.y;
-        this.scene.remove(old);
+        this.drop(old);
         this.scene.add(big);
         who.group = big;
         if (g.great) { who.stage = 2; who.breath = 1; who.open = 0; }
@@ -232,11 +246,17 @@ export class Hollow extends World {
       s.position.set(Math.cos(a) * out, 0.2 + ((g.t * 0.9 + k * 0.37) % (g.great ? 3.6 : 1.6)), Math.sin(a) * out);
       s.scale.setScalar(Math.max(0.01, Math.min(1, g.t * 2, (g.last - g.t) * 1.6)));
     });
-    if (g.t > g.last) { this.scene.remove(g.sparks); if (g.light) this.scene.remove(g.light); this.growingUp = null; g.then(); }
+    if (g.t > g.last) { this.drop(g.sparks, g.light); this.growingUp = null; g.then(); }
   }
 
-  setEgg(i) {
-    if (this.egg) this.scene.remove(this.egg);
+  // `null` is an empty nest. The warmer the egg, from 0 to 1, the more it wobbles.
+  setEgg(i, warmth = 0) {
+    this.warmth = warmth;
+    if (this.egg && this.eggIs === i) return;
+    this.drop(this.egg);
+    this.egg = null;
+    this.eggIs = i;
+    if (i === null) return;
     this.egg = D.egg(i);
     this.egg.position.set(NEST[0], 1.05, NEST[1]);
     this.scene.add(this.egg);
@@ -415,7 +435,7 @@ export class Hollow extends World {
       h.t += dt;
       if (h.t < 2.2) this.egg.rotation.z = Math.sin(h.t * 22) * 0.05 * h.t;
       else if (!h.shell) {
-        this.scene.remove(this.egg);
+        this.drop(this.egg);
         h.shell = D.egg(h.i, { cracked: true });
         h.kid = baby(h.i);
         for (const o of [h.shell, h.kid]) { o.position.set(NEST[0], 1.05, NEST[1]); this.scene.add(o); }
@@ -426,12 +446,14 @@ export class Hollow extends World {
         flap(h.kid.userData, t * 14, 0.4);
         if (h.t > 3.6 && h.then) { const f = h.then; h.then = null; f(); }
       }
-    } else if (this.egg && !calm) this.egg.rotation.z = Math.max(0, Math.sin(t * 0.9) - 0.9) * Math.sin(t * 30) * 0.5;
+    } else if (this.egg && !calm) this.egg.rotation.z = Math.max(0, Math.sin(t * 0.9) - 0.92 + this.warmth * 0.35) * Math.sin(t * 30) * 0.3;
   }
   endHatch() {
     const h = this.hatching;
     this.hatching = null;
-    if (h) this.scene.remove(h.shell, h.kid, this.egg);
+    if (h) this.drop(h.shell, h.kid);
+    this.egg = null;
+    this.eggIs = null;
   }
 
   // A cut-out portrait of anything, drawn the first time it is asked for.
@@ -453,11 +475,12 @@ export class Hollow extends World {
     this.lens.position.set(mid.x + 0.3 * d, mid.y + 0.16 * d, mid.z + 0.94 * d);
     this.lens.lookAt(mid);
     const shot = this.shoot(this.studio, this.lens, 256, 256);
-    this.studio.remove(g);
+    this.drop(g);
     return (this.pictures[key] = shot.toDataURL());
   }
   picture(id) {
     if (id.startsWith('baby')) { const i = +id.slice(4), stage = this.stages?.[i] ?? 0; return this.portrait(`${id}-${stage}`, () => baby(i, stage), stage === 2 ? 0.78 : 0.66); }
+    if (id.startsWith('grown')) return this.portrait(id, () => baby(+id.slice(5), 2), 0.72); // for the shadow of one still in its egg
     if (id.startsWith('egg')) return this.portrait(id, () => D.egg(+id.slice(3)));
     if (id.startsWith('coat-')) return this.portrait(id, () => D.mount(id.slice(5)));
     return this.portrait(id, D.cast[id]);

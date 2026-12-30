@@ -1,34 +1,44 @@
 // Dragon Chess: five short puzzles. The other side has just moved; find the best answer.
+// Every one says why its answer works, and why another move does not (chess-why.js).
 // The puzzles are real moments from games on Lichess (see data/chess-puzzles.js).
 import { el } from './util.js';
 import { puzzles } from './data/chess-puzzles.js';
 import { read, play, move, movesFrom, isMate, isWhite, inCheck, nameOf } from './chess-rules.js';
-import { ROUND, choose, rate, judge } from './chess-logic.js';
+import { ROUND, choose, rate, judge, isNew } from './chess-logic.js';
+import { explain, whyNot, IDEAS, NAMES } from './chess-why.js';
 import { piece } from './chess-pieces.js';
 
-const NAMES = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
 const byId = new Map(puzzles.map((p) => [p.id, p]));
 
 export default {
   id: 'chess', title: 'Dragon Chess', host: 'rook',
   task: "Solve Rook's Dragon Chess",
-  intro: 'Every one of these really happened in somebody\'s game of chess, and there was one best move. Can you spot it? Five puzzles, and they get trickier as you get better!',
+  intro: 'Every one of these really happened in somebody\'s game of chess, and there was one best move. Can you spot it? I will show you the tricks that good players use!',
   about: 'Find the best move in five chess puzzles',
   puzzles: [],
   more: () => ({ key: 'round' }), // the puzzles inside a round are chosen one by one
-  create: () => ({ key: 'round', results: [], id: null, step: 0, how: 'clean', misses: 0, hints: 0 }),
+  create: () => ({ key: 'round', results: [], kinds: [], id: null, step: 0, how: 'clean', misses: 0, hints: 0 }),
 
   mount(ctx) {
     const { state, body } = ctx, skill = ctx.chess;
+    state.kinds ??= [];
     const squares = Array.from({ length: 64 }, (_, sq) => el(`button.sq${(sq + (sq >> 3)) % 2 ? '.dark' : ''}`, { type: 'button', onclick: (e) => { if (e.timeStamp - dropped > 80) press(sq); } }, el('i'), el('i')));
     const grid = el('div.chess-squares'), army = el('div.chess-army', { 'aria-hidden': 'true' }), board = el('div.chess-board', {}, grid, army);
-    const line = el('div.sparks.chess-line', { role: 'status' }), buttons = el('div');
-    body.append(el('div.fit', {}, board), line, buttons);
+    const eggs = el('span.sparks', { role: 'img' }), title = el('b'), words = el('p'), buttons = el('div.chess-buttons');
+    body.append(el('div.fit', {}, board), el('div.chess-says', { role: 'status' }, el('div', {}, title, eggs), words), buttons);
     body.classList.add('chess');
 
-    let pos, solution, me, mate, picked = null, last = null, wrong = null, hinted = [], busy = false, solved = false, news = '', stood = [], dropped = -1000, wait;
+    let start0, pos, solution, why, me, picked = null, last = null, wrong = null, marked = [], hinted = [], busy = false, solved = false, news = '', stood = [], dropped = -1000, wait, soon = null, cheer = '';
     // Leaving in the middle takes the board away; nothing should happen after that.
-    const later = (ms, then) => { busy = true; clearTimeout(wait); wait = setTimeout(() => { if (!board.isConnected) return; busy = false; then(); }, ms); };
+    // While there is something to read, a tap on the board moves things along.
+    const later = (ms, then, skip = false) => {
+      busy = true;
+      clearTimeout(wait);
+      const go = () => { clearTimeout(wait); soon = null; if (!board.isConnected) return; busy = false; then(); };
+      soon = skip ? go : null;
+      wait = setTimeout(go, ms);
+    };
+    const reading = (text) => 1400 + text.length * 32;
     const spot = (sq) => { const at = me ? sq : 63 - sq; return [at % 8, at >> 3]; };
 
     // Pieces that stay the same slide to their new square; the rest appear or go.
@@ -44,33 +54,46 @@ export default {
       next.forEach((o, sq) => { if (o) { const [x, y] = spot(sq); o.node.style.transform = `translate(${x * 100}%,${y * 100}%)`; o.node.classList.remove('held'); } });
       stood = next;
     };
+    const heading = () => {
+      const side = me ? 'White' : 'Black', left = Math.ceil((solution.length - state.step) / 2), idea = IDEAS[why.kind];
+      if (solved || cheer) return cheer || why.title;
+      if (why.kind === 'mate' || why.kind === 'mates') return `You are ${side}. Checkmate in ${left} ${left === 1 ? 'move' : 'moves'}!`;
+      return `You are ${side}. ${idea.look && isNew(why.kind, skill.met) && state.step < 2 ? idea.look : 'Find the best move!'}`;
+    };
     const draw = () => {
       arrange();
       const to = picked === null ? [] : movesFrom(pos, picked), king = inCheck(pos) ? pos.board.indexOf(pos.white ? 'K' : 'k') : -1;
       squares.forEach((b, sq) => {
-        const p = pos.board[sq], marks = { from: sq === picked, moved: last && (sq === last.from || sq === last.to), wrong: wrong === sq, check: sq === king, hinted: hinted.includes(sq), go: to.includes(sq), take: to.includes(sq) && p !== '.' };
+        const p = pos.board[sq], marks = { from: sq === picked, moved: last && (sq === last.from || sq === last.to), wrong: wrong === sq, check: sq === king, hinted: hinted.includes(sq), marked: marked.includes(sq), go: to.includes(sq), take: to.includes(sq) && p !== '.' };
         for (const [name, on] of Object.entries(marks)) b.classList.toggle(name, !!on);
         b.setAttribute('aria-label', `${nameOf(sq)}${p === '.' ? '' : `, ${isWhite(p) ? 'white' : 'black'} ${NAMES[p.toUpperCase()]}`}${marks.go ? ', can go here' : ''}`);
       });
-      const side = me ? 'White' : 'Black', left = Math.ceil((solution.length - state.step) / 2);
-      ctx.goal(solved ? (mate ? 'Checkmate!' : 'That was the best move!') : mate ? `You are ${side}. Checkmate in ${left} ${left === 1 ? 'move' : 'moves'}!` : `You are ${side}. Find the best move!`);
+      title.textContent = heading();
+      words.textContent = news;
       ctx.progress(`Puzzle ${Math.min(ROUND, state.results.length + (solved ? 0 : 1))} of ${ROUND}`);
-      line.replaceChildren(el('span', { role: 'img', 'aria-label': `${state.results.filter((r) => r === 'clean').length} solved on the first try` }, Array.from({ length: ROUND }, (_, i) => el(`b.spark${state.results[i] === 'clean' ? '.lit' : state.results[i] ? '.half' : ''}`))), el('em', {}, news));
+      eggs.setAttribute('aria-label', `${state.results.filter((r) => r === 'clean').length} solved on the first try`);
+      eggs.replaceChildren(...Array.from({ length: ROUND }, (_, i) => el(`b.spark${state.results[i] === 'clean' ? '.lit' : state.results[i] ? '.half' : ''}`)));
     };
+    const again = () => el('button.small', { type: 'button', onclick: () => { ctx.sfx.tap(); replay(); } }, 'See it again');
     const offer = () => {
       const show = !solved && state.misses >= 2;
-      buttons.replaceChildren(solved && state.results.length < ROUND ? el('button.big', { type: 'button', onclick: () => { ctx.sfx.tap(); next(); } }, 'Next puzzle') : el('button.big', { type: 'button', disabled: !show, onclick: () => showMe() }, show ? 'Show me the move' : 'Your move!'));
+      buttons.classList.toggle('two', solved);
+      if (solved) buttons.replaceChildren(again(), el('button.big', { type: 'button', onclick: () => { ctx.sfx.tap(); next(); } }, 'Next puzzle'));
+      else buttons.replaceChildren(el('button.big', { type: 'button', disabled: !show, onclick: () => showMe() }, show ? 'Show me the move' : 'Your move!'));
     };
 
     // ---------- one puzzle ----------
 
+    const ask = () => (isNew(why.kind, skill.met) && IDEAS[why.kind].tip) || 'Tap a piece, then tap where it goes.';
     const start = () => {
       const { fen, moves } = byId.get(state.id);
       solution = moves.map(move);
-      mate = isMate(solution.reduce(play, read(fen)));
-      pos = read(fen);
+      start0 = pos = read(fen);
+      why = explain(pos, solution);
       me = !pos.white;
       picked = last = wrong = null;
+      cheer = '';
+      marked = [];
       hinted = [];
       solved = false;
       for (const o of stood) o?.node.remove();
@@ -81,17 +104,11 @@ export default {
         b.children[0].textContent = x === 0 ? nameOf(sq)[1] : '';
         b.children[1].textContent = y === 7 ? nameOf(sq)[0] : '';
       });
-      const theirs = pos.white ? 'White' : 'Black';
-      if (state.step) { // carrying on
-        for (const m of solution.slice(0, state.step)) { pos = play(pos, m); last = m; }
-        news = 'Tap a piece, then tap where it goes.';
-        draw(); offer();
-        if (state.step % 2 === 0) later(900, () => { reply(); draw(); });
-        return;
-      }
-      news = `Watch what ${theirs} does...`;
+      for (const m of solution.slice(0, state.step)) { pos = play(pos, m); last = m; } // carrying on
+      const theirs = state.step % 2 === 0;
+      news = theirs ? `Watch what ${me ? 'Black' : 'White'} does...` : ask();
       draw(); offer();
-      later(900, () => { reply(); news = state.results.length ? `${theirs} moved. What will you do?` : 'Tap a piece, then tap where it goes.'; draw(); });
+      if (theirs) later(900, () => { reply(); news = ask(); draw(); });
     };
     // The other side's move, straight from the solution.
     const reply = () => {
@@ -102,7 +119,7 @@ export default {
       ctx.save();
     };
     const next = () => {
-      state.id = choose(skill.rating, skill.seen);
+      state.id = choose(skill.rating, skill.seen, state.kinds);
       Object.assign(state, { step: 0, how: 'clean', misses: 0, hints: 0 });
       ctx.save();
       start();
@@ -111,46 +128,74 @@ export default {
     const worse = (how) => { const order = ['clean', 'missed', 'helped', 'shown']; if (order.indexOf(how) > order.indexOf(state.how)) state.how = how; };
     const go = (from, to) => {
       const want = solution[state.step], made = { from, to, into: want.from === from && want.to === to ? want.into : 'q' };
-      const right = judge(pos, want, made, state.step === solution.length - 1), before = pos, was = last;
+      const final = state.step === solution.length - 1, right = judge(pos, want, made, final), before = pos, was = last;
       picked = null;
       hinted = [];
-      pos = play(pos, made);
       last = made;
       if (!right) {
+        const no = whyNot(pos, made, want, final && why.kind.startsWith('mate'));
+        pos = play(pos, made);
         worse('missed');
         state.misses++;
         wrong = to;
-        news = 'Not that one...';
+        marked = no.marks;
+        news = no.plain && state.step < 2 && IDEAS[why.kind].tip ? `You can do better than that. ${IDEAS[why.kind].tip}` : no.text;
         ctx.sfx.soft();
         ctx.save();
         draw();
-        later(900, () => { pos = before; last = was; wrong = null; news = state.misses > 1 ? 'Not yet. Look for checks and captures!' : 'There is something better. Try again!'; draw(); offer(); });
+        later(reading(news), () => { pos = before; last = was; wrong = null; marked = []; draw(); offer(); }, true);
         return;
       }
+      if (made.from !== want.from || made.to !== want.to) { solution = [...solution.slice(0, -1), made]; why = explain(start0, solution); } // another checkmate
+      pos = play(pos, made);
       advance();
     };
     const advance = () => {
+      const said = why.steps[state.step];
       state.step++;
       state.hints = 0;
       state.misses = 0;
       if (state.step >= solution.length) { finished(); return; }
       ctx.sfx.tap(3);
       ctx.save();
-      news = 'Yes! Keep going...';
+      cheer = state.step === 2 && !/mate|plan/.test(why.kind) ? why.title : 'Yes!';
+      news = said.text;
+      marked = said.marks;
       draw(); offer();
-      later(800, () => { reply(); news = 'And now?'; draw(); });
+      later(reading(news), () => { cheer = ''; marked = []; reply(); news = 'And now?'; draw(); }, true);
     };
+    // The idea once more, and what came of it. For a checkmate, why the king is caught.
+    const lesson = () => (why.kind.startsWith('mate') ? why.steps.at(-1).text : [why.steps[1].text, why.total].filter(Boolean).join(' '));
     const finished = () => {
       solved = true;
       skill.rating = rate(skill.rating, state.how);
       skill.seen.push(state.id);
+      skill.met[why.kind] = (skill.met[why.kind] ?? 0) + 1;
       if (state.how === 'clean') skill.solved++;
       state.results.push(state.how);
-      news = { clean: 'Perfect, on the first try!', missed: 'You got there!', helped: 'Solved, with a little hint.', shown: 'Remember that one for next time!' }[state.how];
+      state.kinds.push(why.kind);
+      news = lesson();
+      marked = why.steps.at(-1).marks;
       draw(); offer();
       if (state.results.length < ROUND) { ctx.sfx.good(); ctx.save(); return; }
       const n = state.results.filter((r) => r === 'clean').length;
-      ctx.done(n === ROUND ? 'All five on the very first try! You play like a dragon.' : n ? `You solved ${n} of ${ROUND} on the first try.` : 'You worked your way through all five. That is how champions learn!', true, buttons);
+      ctx.done(n === ROUND ? 'All five on the very first try! You play like a dragon.' : n ? `You solved ${n} of ${ROUND} on the first try.` : 'You worked your way through all five. That is how champions learn!', true, buttons, n === ROUND, n < 2);
+      buttons.prepend(again());
+    };
+    // Plays the whole thing through again, with a word about each of her moves.
+    const replay = () => {
+      const show = (i) => {
+        if (i > solution.length) { news = lesson(); draw(); return; }
+        last = i ? solution[i - 1] : null;
+        pos = solution.slice(0, i).reduce(play, start0);
+        const hers = i && i % 2 === 0, said = hers && why.steps[i - 1];
+        marked = said ? said.marks : [];
+        news = said ? said.text : i ? `${me ? 'Black' : 'White'} moved here.` : `Watch what ${me ? 'Black' : 'White'} does...`;
+        if (i) ctx.sfx.tap(hers ? 3 : 0);
+        draw();
+        later(said ? reading(news) : 1300, () => show(i + 1), true);
+      };
+      show(0);
     };
     const showMe = () => {
       if (busy || solved) return;
@@ -165,6 +210,7 @@ export default {
 
     const ours = (sq) => !busy && !solved && pos.board[sq] !== '.' && isWhite(pos.board[sq]) === me && pos.white === me;
     const press = (sq) => {
+      if (soon) { soon(); return; }
       if (busy || solved) return;
       if (picked !== null && picked !== sq && movesFrom(pos, picked).includes(sq)) { go(picked, sq); return; }
       const was = picked;
@@ -207,12 +253,12 @@ export default {
     return {
       hint() {
         if (busy || solved) return;
-        const want = solution[state.step], name = NAMES[pos.board[want.from].toUpperCase()];
+        const want = solution[state.step], name = NAMES[pos.board[want.from].toUpperCase()], { tip } = IDEAS[why.kind];
         worse('helped');
         state.hints++;
         picked = null;
         hinted = state.hints > 1 ? [want.from, want.to] : [want.from];
-        ctx.say(state.hints > 1 ? `Move the ${name} to ${nameOf(want.to)}.` : `Look at your ${name}.`);
+        news = state.hints > 1 ? `Move the ${name} to ${nameOf(want.to)}.` : `${state.step < 2 && tip ? `${tip} ` : ''}Look at your ${name}.`;
         ctx.save();
         draw();
       },

@@ -3,7 +3,8 @@
 import * as T from '../vendor/three.min.js';
 import { Shape, ball, dome, cyl, cone, ring } from './toon.js';
 import { squirrel } from './models.js';
-import { BABIES, RIDER, dragon, eyes, slab } from './dragon.js';
+import { RIDER, dragon, eyes, slab } from './dragon.js';
+import { BABIES } from './roster.js';
 
 const HALF = Math.PI / 2, GOLD = '#ffc935', DARK = '#3b2622';
 const mix = (a, b, k) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString();
@@ -91,7 +92,6 @@ const ELEMENTS = {
   fire: ['#ff8a2e', '#ffd23d'], frost: ['#a9e6ff', '#ffffff'], storm: ['#ffe04f', '#fffbd0'], leaf: ['#8fd64f', '#d6f27a'], petal: ['#ff9fc6', '#ffe1ee'],
   water: ['#6fd3f2', '#d4f6ff'], stone: ['#c9b9ff', '#efe8ff'], star: ['#ffe28a', '#c6b0ff'], gold: ['#ffc935', '#fff0a8'],
 };
-const OWN = ['fire', 'water', 'petal', 'leaf', 'storm', 'fire', 'stone', 'star', 'water', 'fire', 'gold', 'water', 'frost', 'gold', 'leaf', 'star', 'petal', 'star', 'petal', 'leaf', 'stone', 'petal', 'star', 'gold'];
 function mote(element) {
   if (element === 'fire') return new T.ConeGeometry(0.085, 0.24, 5);
   if (element === 'leaf' || element === 'petal') return new T.SphereGeometry(0.1, 6, 5).scale(0.6, 1.2, 0.25);
@@ -102,7 +102,7 @@ function mote(element) {
 const MOTES = 16;
 
 export function epic(i, { rider = null } = {}) {
-  const { skin, belly, wings, horns, extra, spots } = BABIES[i].look, element = OWN[i], [glow, bright] = ELEMENTS[element];
+  const { skin, belly, wings, horns, extra, spots } = BABIES[i].look, { element } = BABIES[i], [glow, bright] = ELEMENTS[element];
   const horn = '#fff0d2', deep = mix(skin, '#2a1f4a', 0.26), plate = mix(belly, GOLD, 0.16), spikes = wings;
   const root = new T.Group(), all = new T.Group();
   root.add(all);

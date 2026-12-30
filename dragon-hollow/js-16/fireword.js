@@ -59,7 +59,7 @@ export default {
         ctx.save();
         draw();
         const tries = state.guesses.length;
-        if (state.guesses.at(-1) === word) { ctx.sfx.flame(); ctx.done(tries === 1 ? `${word} on your very first guess! Are you a wizard?` : `The word was ${word}, and it took you ${tries} guesses.`); }
+        if (state.guesses.at(-1) === word) { ctx.sfx.flame(); ctx.done(tries === 1 ? `${word} on your very first guess! Are you a wizard?` : `The word was ${word}, and it took you ${tries} guesses.`, true, null, tries < 4 && !state.shown.length); }
         else if (tries === TRIES) ctx.done(`The word was ${word}. That was a tough one!`, false);
         else ctx.sfx.flame();
         return;
