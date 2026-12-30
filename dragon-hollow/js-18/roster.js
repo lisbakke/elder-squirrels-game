@@ -2,6 +2,7 @@
 // This file knows nothing about drawing: `look` feeds dragon.js (small) and epic.js (full grown).
 //   rarity   0 Common, 1 Rare, 2 Epic, 3 Legendary (what that costs is in eggs.js)
 //   element  what drifts around it once it is full grown (see ELEMENTS in epic.js)
+//   sculpt   only for those with a body of their own: which one in legends.js
 //   quest    Legendary only, and optional: { game id: how many perfect games }, see eggs.js
 export const BABIES = [
   // name (only a suggestion), rarity, element, skin, belly, wings, horns, extra, spots
@@ -29,4 +30,10 @@ export const BABIES = [
   ['Flamingo', 1, 'petal', '#ff6fa8', '#ffe1ee', '#ffb0a4', 'tall', null],
   ['Galaxy', 1, 'star', '#5a3f9e', '#f7c4ff', '#4fd6e8', 'one', null, '#ff9df0'],
   ['Majesty', 2, 'gold', '#f5b731', '#fff6da', '#9b4fd0', 'curved', 'crown'],
-].map(([name, rarity, element, skin, belly, wings, horns, extra, spots]) => ({ name, rarity, element, look: { skin, belly, wings, horns, extra, spots } }));
+  ['Solstice', 3, 'fire', '#ffc23a', '#fffaf0', '#f0531f', 'curved', null, null, 0],
+  ['Nocturne', 3, 'star', '#4b3fc0', '#e6d4ff', '#7fe8f5', 'none', null, null, 1],
+  ['Evermist', 3, 'frost', '#e4f6ff', '#ffffff', '#5cb8f2', 'none', null, null, 2],
+  ['Oldwood', 3, 'petal', '#2f9f7e', '#f3e8b8', '#ff9cc6', 'none', null, null, 3],
+  ['Tempest', 3, 'storm', '#33264f', '#8a5ae0', '#f0653f', 'none', null, null, 4],
+  ['Folio', 3, 'page', '#a8405f', '#fff3d6', '#3f63b8', 'none', 'specs', null, 5, { word: 4, hoards: 4, trail: 2 }],
+].map(([name, rarity, element, skin, belly, wings, horns, extra, spots, sculpt, quest]) => ({ name, rarity, element, sculpt, quest, look: { skin, belly, wings, horns, extra, spots } }));
