@@ -9,11 +9,12 @@
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-body { background: #aee3f2; color: var(--ink); font: 19px/1.4 'Atkinson Hyperlegible', system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+* { touch-action: manipulation; } /* no zooming on a double tap */
+body { background: #aee3f2; color: var(--ink); font: 19px/1.4 'Atkinson Hyperlegible', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
 h1, h2, h3 { font-family: 'Baloo 2', 'Atkinson Hyperlegible', sans-serif; font-weight: 700; line-height: 1.1; margin: 0; }
 p { margin: 0; }
 [hidden] { display: none !important; }
-button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, .petal:focus-visible { outline: 4px solid #1f6fb2; outline-offset: 2px; }
 
 .big, .small { border: var(--line); box-shadow: var(--drop); background: var(--sun); font-weight: 700; }
@@ -65,7 +66,6 @@ dialog::backdrop { background: rgba(59, 38, 34, .28); }
 #talk h2 { font-size: 28px; outline: none; }
 #talk p { font-size: 21px; margin: 4px 0 10px; }
 .answers { display: grid; gap: 11px; margin-top: 12px; }
-.ear { box-shadow: none; border-width: 2px; background: var(--sky); font-size: 17px; }
 
 #sheet header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 #sheet h2 { font-size: 29px; }
@@ -92,7 +92,6 @@ dialog::backdrop { background: rgba(59, 38, 34, .28); }
 .hint { background: var(--sun); min-width: 74px; }
 .asks { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 7px 8px 7px 14px; border: 2px solid var(--ink); border-radius: 17px; background: #fff; }
 .goal { flex: 1; font-size: 19px; line-height: 1.25; font-weight: 700; }
-.asks .ear { flex: none; white-space: normal; width: 78px; padding: 2px 6px; line-height: 1.1; font-size: 16px; }
 .note { position: fixed; z-index: 5; left: 50%; top: 68px; width: max-content; max-width: min(94vw, 500px); transform: translate(-50%, -10px); padding: 11px 18px; border-radius: 18px; background: var(--ink); color: #fff; font-size: 19px; text-align: center; opacity: 0; pointer-events: none; transition: .2s; }
 .note.show { opacity: 1; transform: translate(-50%, 0); }
 .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; }

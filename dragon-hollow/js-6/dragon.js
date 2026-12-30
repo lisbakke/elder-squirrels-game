@@ -89,6 +89,10 @@ export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b',
   if (extra === 'flower') { for (let i = 0; i < 5; i++) head.add(ball(0.075, 8, 6), '#ffffff', [0.3 + Math.cos(i * 1.257) * 0.09, 0.36 + Math.sin(i * 1.257) * 0.09, 0.2], [1, 1, 0.5]); head.add(ball(0.05, 8, 6), '#ffd75e', [0.3, 0.36, 0.25]); }
   if (extra === 'specs') { for (const k of [-1, 1]) head.add(ring(0.175, 0.02), '#d99a2b', [k * 0.225, 0.12, 0.46]); head.add(cyl(0.016, 0.016, 0.1, 6), '#d99a2b', [0, 0.14, 0.49], 1, [0, 0, HALF]); }
   if (extra === 'shell') head.add(dome(0.36), '#fff6e2', [0, 0.3, -0.04], [1.05, 0.8, 1.05]).add(ball(0.07, 8, 6), '#f4c9e0', [0.16, 0.52, 0.16]).add(ball(0.05, 8, 6), '#bfe8f2', [-0.14, 0.5, 0.18]);
+  if (extra === 'sleuth') { // a detective's cap: brims front and back, flaps tied on top
+    head.add(dome(0.4), '#b98246', [0, 0.3, -0.03], [1.04, 0.86, 1.04]).add(ring(0.405, 0.035, Math.PI * 2, 20), '#7a4e2a', [0, 0.33, -0.03], [1.03, 1.03, 1], [HALF, 0, 0]);
+    for (const k of [-1, 1]) head.add(ball(0.3, 14, 8), '#a06c36', [0, 0.32, k > 0 ? 0.34 : -0.4], [0.95, 0.13, 0.75], [k * 0.22, 0, 0]).add(ball(0.17, 10, 8), '#a06c36', [k * 0.2, 0.6, -0.03], [1.05, 0.35, 0.8], [0, 0, -k * 0.5]).add(ball(0.075, 8, 6), '#e8484f', [k * 0.08, 0.7, -0.03], [1.15, 0.75, 0.6]);
+  }
   if (extra === 'crown') { head.add(cyl(0.24, 0.22, 0.13, 14), '#ffc935', [0, 0.52, 0.02]); for (let i = 0; i < 5; i++) head.add(cone(0.06, 0.17, 6), '#ffc935', [Math.cos(i * 1.257 + 0.3) * 0.2, 0.64, 0.02 + Math.sin(i * 1.257 + 0.3) * 0.2]); head.add(ball(0.045, 8, 6), '#e0637a', [0, 0.53, 0.25]); }
   const headGroup = head.mesh();
   headGroup.position.set(0, 1.3, 0.14);
@@ -96,6 +100,8 @@ export function dragon({ skin = '#e8563f', belly = '#ffe2a6', wings = '#ffb03b',
   headGroup.add(eye);
   all.add(headGroup);
   if (extra === 'scarf') all.add(new Shape().add(ring(0.31, 0.1), '#3f9fb5', [0, 1.0, 0.06], [1, 1.1, 1.1], [HALF, 0, 0]).add(brick(0.18, 0.4, 0.08, 0.03), '#3f9fb5', [0.24, 0.8, 0.5], 1, [-0.15, 0, 0.12]).mesh());
+
+  if (extra === 'sleuth') all.add(new Shape().add(ring(0.2, 0.035, Math.PI * 2, 18), '#ffc935', [0.62, 0.86, 0.56]).add(cyl(0.18, 0.18, 0.02, 18), '#d6f4fb', [0.62, 0.86, 0.56], 1, [HALF, 0, 0]).add(cyl(0.035, 0.045, 0.34, 8), '#7a4e2a', [0.54, 0.54, 0.55], 1, [0, 0, -0.24]).mesh());
 
   const flaps = [-1, 1].map((k) => { const w = wing(k, wings, skin); w.position.set(k * 0.3, 0.9, -0.3); w.scale.setScalar(baby ? 0.72 : 1.05); all.add(w); return w; });
   if (rider) {
@@ -126,6 +132,7 @@ export const cast = {
   ember: () => dragon({ skin: '#e8563f', belly: '#ffd98a', wings: '#ff9a2e', horns: 'curved', iris: '#ffd23d' }),
   moss: () => dragon({ skin: '#5fae58', belly: '#eef3bd', wings: '#c5df63', horns: 'leafy', iris: '#f0a53a', extra: 'flower', spots: '#8fce5f' }),
   opal: () => dragon({ skin: '#8f78dc', belly: '#fbe3f6', wings: '#f7a8cf', horns: 'tall', iris: '#5fd0d6', extra: 'specs' }),
+  fable: () => dragon({ skin: '#2fa8a0', belly: '#fdeec4', wings: '#ffd75e', horns: 'stubby', iris: '#e58a3a', extra: 'sleuth' }),
   hazel: () => squirrel({ fur: '#a9583a', brow: '#fff7ea', glasses: true, hat: 'bow', wear: { kind: 'shawl', color: '#9b6bb8', trim: '#f4d6ff' } }),
   walnut: () => squirrel({ fur: '#8f8b92', light: '#f3efea', brow: '#ffffff', whiskers: true, hat: 'cap', wear: { kind: 'vest', color: '#3f7f6b', trim: '#e85d4a' } }),
 };

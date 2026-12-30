@@ -9,6 +9,7 @@ const fresh = () => ({
   warm: [],       // games finished for the egg in the nest
   babies: [],     // { i, name }, in hatching order
   flowers: 0,
+  caught: 0,      // fibbing dragons found out
   settings: { sound: true, ambience: true },
 });
 

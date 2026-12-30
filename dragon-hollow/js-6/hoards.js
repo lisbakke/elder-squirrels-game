@@ -14,7 +14,7 @@ export default {
   mount(ctx) {
     const { state, body } = ctx, groups = hoards[state.key];
     const board = el('div.treasures'), lamps = el('div.sparks');
-    const mix = el('button.small', { type: 'button', onclick: () => { state.order = rng(Math.floor(Math.random() * 1e9)).shuffle(state.order); ctx.sfx.rustle(); ctx.save(); draw(); } }, 'Shuffle');
+    const mix = el('button.small', { type: 'button', onclick: () => { state.order = rng(Math.floor(Math.random() * 1e9)).shuffle(state.order); ctx.sfx.coins(); ctx.save(); draw(); } }, 'Shuffle');
     const none = el('button.small', { type: 'button', onclick: () => { state.picked = []; draw(); } }, 'Clear');
     const go = el('button.big', { type: 'button', onclick: () => submit() }, 'Make a hoard');
     const buttons = el('div.three', {}, mix, none, go);
@@ -50,7 +50,7 @@ export default {
         state.solved.push(g);
         state.picked = [];
         state.told = state.told.filter((x) => x !== g);
-        ctx.sfx.good();
+        ctx.sfx.good(); ctx.sfx.coins();
         ctx.say(`${groups[g].name}!`);
       } else {
         state.tried.push(key);

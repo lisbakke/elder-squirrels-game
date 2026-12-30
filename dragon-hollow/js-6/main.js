@@ -1,4 +1,4 @@
-// Ties the hollow, the three word games and the egg together.
+// Ties the hollow, the word games and the egg together.
 import { Hollow } from './hollow.js';
 import { BABIES, COATS } from './dragon.js';
 import { el, plural } from './util.js';
@@ -9,9 +9,11 @@ import { canAdd, startsFresh, steps, oneTap, add } from './homescreen.js';
 import fireword from './fireword.js';
 import trail from './trail.js';
 import hoards from './hoards.js';
+import fibber from './fibber.js';
 
 const $ = (id) => document.getElementById(id);
-const GAMES = [fireword, trail, hoards];
+const GAMES = [fireword, trail, hoards, fibber];
+const WARMTH = 3; // different games it takes to hatch an egg
 const BY_HOST = Object.fromEntries(GAMES.map((g) => [g.host, g]));
 const LEVELS = ['Hatchling', 'Flyer', 'Fire-breather', 'Legendary'];
 const JOKES = [
@@ -36,10 +38,12 @@ function refresh() {
   const hour = new Date().getHours();
   $('hello').textContent = hour < 12 ? 'Good morning!' : hour < 17 ? 'Good afternoon!' : 'Good evening!';
   $('date').textContent = store.babies.length ? `${plural(store.babies.length, 'dragon')} hatched` : 'An egg is waiting';
-  const egg = eggNow(), next = (egg >= 0 && GAMES.find((g) => !store.warm.includes(g.id))) || GAMES[store.flowers % 3];
-  $('warm').replaceChildren(...GAMES.map((g) => el(`span.flame${store.warm.includes(g.id) ? '.lit' : ''}`)));
-  $('warm').setAttribute('aria-label', `${store.warm.length} of 3 flames lit`);
-  $('status').textContent = egg < 0 ? 'Every egg has hatched! Play anything you like.' : ['Play all three games to hatch the egg!', 'The egg is getting warm. Two to go!', 'The egg is wobbling! One to go!'][store.warm.length] ?? '';
+  // A game she has never finished comes first, then the four take turns.
+  const egg = eggNow(), open = egg >= 0 ? GAMES.filter((g) => !store.warm.includes(g.id)) : GAMES;
+  const next = open.find((g) => !store.played[g.id]) ?? open[(egg >= 0 ? store.babies.length : store.flowers) % open.length];
+  $('warm').replaceChildren(...Array.from({ length: WARMTH }, (_, i) => el(`span.flame${i < store.warm.length ? '.lit' : ''}`)));
+  $('warm').setAttribute('aria-label', `${store.warm.length} of ${WARMTH} flames lit`);
+  $('status').textContent = egg < 0 ? 'Every egg has hatched! Play anything you like.' : ['Play any three games to hatch the egg!', 'The egg is getting warm. Two to go!', 'The egg is wobbling! One to go!'][store.warm.length] ?? '';
   $('next').textContent = next.task;
   $('next').onclick = () => { wake(); sfx.tap(); go(next.host); };
   for (const [id, label] of Object.entries(world.labels)) label.classList.toggle('calling', id === next.host);
@@ -106,10 +110,10 @@ function meet(game) {
 }
 
 function keeper() {
-  const left = 3 - store.warm.length, egg = eggNow();
+  const left = WARMTH - store.warm.length, egg = eggNow();
   talk({
     face: egg < 0 ? 'hazel' : `egg${egg}`, name: 'Hazel, keeper of the eggs',
-    text: egg < 0 ? 'You hatched every egg in the hollow! I have never seen so many happy dragons.' : `A dragon egg warms up when somebody thinks hard nearby. Finish ${left === 3 ? 'all three word games' : plural(left, 'more word game')} and this one will hatch!`,
+    text: egg < 0 ? 'You hatched every egg in the hollow! I have never seen so many happy dragons.' : `A dragon egg warms up when somebody thinks hard nearby. Finish ${left === WARMTH ? 'any three different games' : plural(left, 'more game')} and this one will hatch!`,
     yes: 'See my dragons', no: 'Back to the hollow', then: openDragons,
   });
 }
@@ -117,7 +121,7 @@ function joke() {
   talk({ face: 'walnut', name: 'Walnut', text: JOKES[chat++ % JOKES.length], yes: 'Tell me another!', no: 'Ha! Bye, Walnut', then: () => { world.focusHost('walnut'); joke(); } });
 }
 function visitBaby(who) {
-  talk({ face: who.id, name: who.name, text: `${who.name} ${PURRS[(who.baby + chat++) % PURRS.length]}`, yes: 'Pat, pat!', no: 'Change the name', then: () => { who.hop = 1; sfx.good(); }, other: () => nameIt(who.baby, who.name, () => {}) });
+  talk({ face: who.id, name: who.name, text: `${who.name} ${PURRS[(who.baby + chat++) % PURRS.length]}`, yes: 'Pat, pat!', no: 'Change the name', then: () => { who.hop = 1; sfx.pat(); }, other: () => nameIt(who.baby, who.name, () => {}) });
 }
 
 // ---------- playing ----------
@@ -128,7 +132,9 @@ function play(game) {
   let over = false, next = null, timer;
   const body = el('div.body'), goal = el('p.goal'), note = el('p.note', { role: 'status' }), progress = el('span.progress');
   const ctx = {
-    body, sfx, state: run.state, level: run.level,
+    body, sfx, pic, state: run.state, level: run.level,
+    // Catching a fibber: one more flower in the hollow, and a tally to be proud of.
+    caught: () => { store.flowers++; store.caught++; return store.caught; },
     save: () => { if (!over) { store.progress[game.id] = run; save(); } },
     goal: (t) => { goal.textContent = t; },
     progress: (t) => { progress.textContent = t; },
@@ -149,7 +155,7 @@ function play(game) {
       if (news) store.warm.push(game.id);
       store.flowers++;
       save();
-      if (won) sfx.win(); else sfx.rustle();
+      if (won) sfx.win(); else sfx.sigh();
       const end = () => finish(game, text, won, news);
       if (stay) { next = end; stay.replaceChildren(el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); end(); } }, 'Continue')); } else setTimeout(end, won ? 1500 : 2600);
     },
@@ -181,7 +187,7 @@ function finish(game, text, won, news) {
   leave();
   world.setFlowers(store.flowers);
   world.nudgePlayer();
-  const ready = store.warm.length === 3, left = 3 - store.warm.length;
+  const ready = store.warm.length >= WARMTH, left = WARMTH - store.warm.length;
   world.focusHost(game.host);
   world.people[game.host].hop = 1;
   const heads = won ? ['Roarsome!', 'Blazing brilliant!', 'You did it!', 'Dragon-tastic!'] : ['Good try!', 'So close!'];
@@ -199,9 +205,9 @@ function hatch() {
   const i = eggNow();
   document.body.classList.add('watching');
   world.focus(world.nestPoint, 0.62);
-  sfx.rustle();
-  setTimeout(() => sfx.rustle(), 1100);
-  setTimeout(() => sfx.win(), 2300);
+  sfx.crack();
+  setTimeout(() => sfx.crack(), 1100);
+  setTimeout(() => sfx.hatch(), 2200);
   world.hatch(i, () => nameIt(i, BABIES[i].name, (name) => {
     store.babies.push({ i, name });
     store.warm = [];
@@ -241,7 +247,7 @@ const option = (label, on, pick) => el(`button.option${on ? '.on' : ''}`, { type
 
 function openDragons() {
   sheet('My dragons',
-    el('p', {}, `${store.babies.length} of ${BABIES.length} hatched. Every egg needs all three games.`),
+    el('p', {}, `${store.babies.length} of ${BABIES.length} hatched. Every egg needs three different games.`),
     el('div.brood', {}, BABIES.map((_, i) => {
       const mine = store.babies.find((b) => b.i === i);
       return el(`div.kid${mine ? '' : '.egg'}`, {}, el('img', { src: pic(mine ? 'baby' + i : 'egg' + i), alt: '' }), mine ? mine.name : i === eggNow() ? 'In the nest' : '?');
@@ -262,7 +268,7 @@ function openSettings() {
     el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start.'),
     el('h3', {}, 'My dragon'),
     el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.coat === id, onclick: () => { store.coat = id; save(); world.setCoat(id); sfx.tap(); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
-    el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, sound(true, true)), option('No birdsong', set.sound && !set.ambience, sound(true, false)), option('Off', !set.sound, sound(false, set.ambience))),
+    el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, sound(true, true)), option('Just the games', set.sound && !set.ambience, sound(true, false)), option('Off', !set.sound, sound(false, set.ambience))),
     canAdd() && el('button.small.to-home', { type: 'button', onclick: () => { $('sheet').close(); homeScreen(); } }, 'Put this game on my Home Screen'),
     el('p.version', {}, versionLabel));
 }
@@ -304,7 +310,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && world) world.last = performance.now(); });
 
 function welcome() {
-  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Three dragons here love word games. Beat all three to hatch the egg in the nest. Tap to fly, and drag to look around. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
+  talk({ face: 'coat-' + store.coat, name: 'Welcome to Dragon Hollow!', text: 'Four dragons here love word games. Play any three to hatch the egg in the nest. Tap to fly, and drag to look around. Be warned: these puzzles are Legendary!', yes: 'Let\'s fly!', then: () => { store.met = true; save(); refresh(); if (canAdd()) homeScreen(); } });
 }
 
 async function start() {
@@ -318,7 +324,7 @@ async function start() {
   makeLabels();
   world.onFrame = placeLabels;
   world.onPerson = (who) => { wake(); sfx.tap(); go(who.id); };
-  world.onStep = (_, toLava) => nearSpring(toLava);
+  world.onStep = (_, toLava) => { sfx.wing(); nearSpring(toLava); };
   world.onGround = (x, y) => {
     wake();
     if ($('panel').classList.contains('walking')) { $('panel').classList.remove('walking'); refresh(); }
@@ -330,7 +336,7 @@ async function start() {
   refresh();
   await document.fonts?.ready;
   $('loading').remove();
-  if (store.warm.length === 3) hatch(); // the page closed just before an egg hatched
+  if (store.warm.length >= WARMTH) hatch(); // the page closed just before an egg hatched
   else if (!store.met) welcome();
   else try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it was only a request */ }
   const busy = () => active || world.hatching || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');

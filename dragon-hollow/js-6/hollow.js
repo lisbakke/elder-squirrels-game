@@ -14,6 +14,7 @@ const FOLK = {
   ember: { name: 'Ember', at: [4.6, -3.1], face: -0.35, size: 1.2 },
   moss: { name: 'Moss', at: [-6.6, 0.3], face: 0.4, size: 1.2 },
   opal: { name: 'Opal', at: [5.6, 3.5], face: -0.4, size: 1.2 },
+  fable: { name: 'Fable', at: [-5.2, 4.6], face: 0.5, size: 1.2 },
   hazel: { name: 'Hazel', at: [-2.5, 0], face: 0.35, size: 1 },
   walnut: { name: 'Walnut', at: [-2.5, 9.6], face: 0.45, size: 1 },
 };
