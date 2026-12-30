@@ -7,6 +7,8 @@ import * as D from './dragon.js';
 import { baby, grownMount, drift } from './epic.js';
 import { hideLight } from './legends.js';
 import { BABIES } from './roster.js';
+import { PLACES } from './places.js';
+import { looks, keepers } from './places-look.js';
 import { rng } from './util.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,7 +60,7 @@ export class Hollow extends World {
     M.landmarks[10].build && s.at([-10.4, 0, 6.8], 0, 1, () => M.landmarks[10].build(s)); block(-10.4, 6.8, 1.7);
     this.scene.add(s.mesh());
 
-    [[2.9, -9.6], [-12.4, 2.4], [12.6, 5.4], [0.2, -11.4], [-9.6, -9.6], [6, 10.6], [-6.4, 11.6]].forEach(([x, z], i) => { M.tree(t, [x, 0, z], 0.85 + (i % 3) * 0.13, P.leaves[i % 3], '#7d5a5c'); block(x, z, 0.5); });
+    [[2.9, -9.6], [-12.4, 2.4], [12.6, 5.4], [0.2, -11.4], [-9.6, -9.6], [6, 10.6], [-5, 12.9]].forEach(([x, z], i) => { M.tree(t, [x, 0, z], 0.85 + (i % 3) * 0.13, P.leaves[i % 3], '#7d5a5c'); block(x, z, 0.5); });
     for (let i = 0; i < 44; i++) {
       const a = (i / 44) * Math.PI * 2, rad = r.range(15.2, 19), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
       if (z > 6) t.add(ball(0.7, 10, 8), P.leaves[i % 3][i % 2], [x, 0.2, z], [1.3, 0.8, 1]);
@@ -108,6 +110,15 @@ export class Hollow extends World {
     door.userData = { head: new T.Group(), height: 2.7, kind: 'cave' };
     this.scene.add(door);
     this.people.cave = { id: 'cave', group: door, name: 'Dragon cave', host: false, phase: 0, face: 0, hop: 0 };
+    // The locked places. Each is its own doorway, too.
+    this.places = {};
+    for (const { id, name, at } of PLACES) {
+      const g = this.places[id] = looks[id]();
+      g.position.set(at[0], 0, at[1]);
+      this.scene.add(g);
+      this.people[id] = { id, group: g, name, host: false, place: true, phase: at[0], face: 0, hop: 0 };
+      this.blocks.push([...at, g.userData.reach]);
+    }
     this.player = new T.Group();
     this.player.position.set(0, 0, 3.4);
     this.player.scale.setScalar(0.85);
@@ -124,6 +135,19 @@ export class Hollow extends World {
     for (const old of [...this.player.children]) this.drop(old);
     this.player.add(g);
     this.player.userData = g.userData;
+  }
+
+  // Which of the locked places are open. `openPlace` opens one while she watches.
+  setPlaces(opened) { for (const [id, g] of Object.entries(this.places)) g.userData.settle(opened.includes(id) ? 1 : 0); }
+  openPlace(id, then) { this.opening = { id, t: 0, then }; }
+  stepPlaces(dt) {
+    const o = this.opening;
+    if (o) {
+      o.t += dt;
+      this.places[o.id].userData.settle(Math.max(0, Math.min(1, (o.t - 0.7) / (calm ? 0.6 : 3.2))));
+      if (o.t > (calm ? 1.6 : 4.3)) { this.opening = null; o.then(); }
+    }
+    for (const [id, g] of Object.entries(this.places)) g.userData.tick(calm ? 0 : this.time, o?.id === id && !calm);
   }
 
   // Takes something out of the hollow, and out of the phone's memory.
@@ -369,7 +393,8 @@ export class Hollow extends World {
   }
   // Going somewhere, or talking to somebody, brings the view back to the player.
   walkTo(...where) { this.pan = this.glide = null; this.waiting = false; this.around(() => super.walkTo(...where)); }
-  focusHost(id) { const who = this.people[id]; if (huge(who.baby, who.stage)) this.focus(who.group.position, 1); else super.focusHost(id); }
+  focusHost(id) { const who = this.people[id]; if (who.place) { this.focusPlace(id); return; } if (huge(who.baby, who.stage)) this.focus(who.group.position, 1); else super.focusHost(id); }
+  focusPlace(id) { const p = this.places[id].position; super.focus(new T.Vector3(p.x, 0, p.z - (this.camera.aspect > 1 ? 0.6 : this.opening ? 2 : this.places[id].userData.isOpen ? 0.4 : 2.4)), 1.12); this.pan = this.glide = null; }
   focus(point, zoom) {
     this.pan = this.glide = null;
     // A legendary one is so tall that the view has to stand back to get its head in.
@@ -434,12 +459,13 @@ export class Hollow extends World {
     else flap(me, calm ? 0 : t * (4 + this.lift * 10), 0.1 + this.lift * 0.5);
     for (const who of Object.values(this.people)) {
       if (who.group.userData.epic) grand(who.group.userData, who, 0, 0.05);
-      else flap(who.group.userData, t * (who.baby === undefined ? 1.6 : [3, 2.4, 1.7][who.stage]) + who.phase, 0.14 + (who.hop > 0 ? 0.3 : 0));
-      if (!who.group.userData.epic) who.group.userData.tick?.(calm ? 0 : t);
+      else if (!who.place) flap(who.group.userData, t * (who.baby === undefined ? 1.6 : [3, 2.4, 1.7][who.stage]) + who.phase, 0.14 + (who.hop > 0 ? 0.3 : 0));
+      if (!who.group.userData.epic && !who.place) who.group.userData.tick?.(calm ? 0 : t);
       if (who.baby !== undefined && !calm) who.group.position.y = who.stage === 2 ? 0 : Math.max(0, Math.sin(t * 1.3 + who.phase * 2) - 0.75) * 0.9 + (who.hop > 0 ? Math.abs(Math.sin(who.hop * 9)) * 0.4 : 0);
     }
     this.follow(dt);
     this.stepGrowing(dt);
+    this.stepPlaces(dt);
     if (this.water) this.water.material.emissiveIntensity = 0.5 + Math.sin(t * 1.4) * 0.12;
     const h = this.hatching;
     if (h) {
@@ -494,6 +520,7 @@ export class Hollow extends World {
     if (id.startsWith('baby')) { const i = +id.slice(4), stage = this.stages?.[i] ?? 0; return this.portrait(`${id}-${stage}`, () => baby(i, stage), stage === 2 ? 0.78 : 0.66); }
     if (id.startsWith('grown')) return this.portrait(id, () => baby(+id.slice(5), 2), 0.72); // for the shadow of one still in its egg
     if (id.startsWith('egg')) return this.portrait(id, () => D.egg(+id.slice(3)));
+    if (keepers[id]) return this.portrait(id, keepers[id]);
     if (id.startsWith('coat-')) return this.portrait(id, () => D.mount(id.slice(5)));
     return this.portrait(id, D.cast[id]);
   }

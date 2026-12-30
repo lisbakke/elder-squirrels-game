@@ -159,3 +159,49 @@ button.kid { cursor: pointer; color: inherit; }
 .sq.marked { box-shadow: inset 0 0 0 4px #b8322b; }
 @media (max-height: 640px) { .chess-says { height: 112px; padding-block: 5px; } .chess-says b { font-size: 17px; } .chess-says p { margin-top: 2px; font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .man { transition: none; } }
+
+/* The locked places */
+.label.locked { background: #e3dcea; }
+.label.locked::before { content: ''; display: inline-block; width: 11px; height: 14px; margin-right: 6px; background: var(--ink); clip-path: polygon(0 45%, 18% 45%, 18% 14%, 34% 0, 66% 0, 82% 14%, 82% 45%, 100% 45%, 100% 100%, 0 100%); }
+.seals { display: grid; grid-auto-flow: column; justify-content: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.seals li { width: 46px; height: 46px; border: 3px dashed #9d8fae; border-radius: 50%; font-size: 0; }
+.seals .did { border: 3px solid var(--ink); background: radial-gradient(circle, #fff3b8 15%, #ffc93d 60%); }
+#talk details { margin-top: 12px; } #talk summary { font-weight: 700; cursor: pointer; }
+.pick.secret { background: #e3dcea; } .pick.secret img { background: #cbbff5; }
+
+/* The Drowned Book */
+#puzzle:has(.library) { background: #bfe3ee; }
+#puzzle:has(.library) .asks { min-height: 44px; padding-block: 4px; } #puzzle:has(.library) .goal { text-align: center; }
+.dried { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ink { display: flex; align-items: center; gap: 1px; min-height: 31px; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper); font-size: 17px; line-height: 1; }
+.ink b { padding: 2px 1.5px; border-radius: 4px; } .gold { background: #ffc93d; } .ink .gold { padding-inline: 3px; box-shadow: 0 0 0 1px var(--ink); }
+.ink.wet { min-width: 31px; justify-content: center; background: #7cc4de; border-style: dashed; font-weight: 700; } .ink.wet.now { background: var(--sun); border-style: solid; }
+.soggy { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 8px; padding: 10px 16px; border: var(--line); border-radius: 20px; background: var(--paper); text-align: center; font-size: 21px; line-height: 1.3; }
+.sea { color: #11607d; font-weight: 700; } .plainly { padding: 5px 10px; border-radius: 11px; background: #d3eef7; font-size: 18px; }
+.solved { font: 700 38px/1.1 'Baloo 2', sans-serif; }
+.coins { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 12px 0 16px; }
+.coin { width: 56px; height: 56px; border: var(--line); border-radius: 50%; background: #ffc93d; box-shadow: var(--drop); font-size: 28px; font-weight: 700; } .coin:disabled { background: #cfe7ef; color: #7d9aa6; box-shadow: none; }
+.library .rows { flex: none; align-self: center; --cell: min(calc((100vw - 60px) / var(--cols) - 6px), 46px); }
+.tile.golden { box-shadow: 0 0 0 3px #ffc93d; }
+@media (max-height: 640px) {
+  #puzzle:has(.library) .asks { display: none; } .soggy { font-size: 18px; line-height: 1.22; padding: 6px 12px; gap: 5px; } .plainly { font-size: 16px; padding-block: 3px; } .library .rows { --cell: 36px; }
+  .library .key { height: 44px; } .library .big { min-height: 44px; padding-block: 4px; } .ink { min-height: 27px; font-size: 15px; padding-inline: 4px; } .ink.wet { min-width: 27px; }
+}
+
+/* The story */
+.trio.four { grid-template-columns: 1fr 1.3fr 1.1fr 1fr; gap: 7px; } .trio.four .small { padding-inline: 0; font-size: min(18px, 4.7vw); }
+#talk.tale p, .entry p { font-size: 19px; line-height: 1.36; text-align: left; white-space: pre-line; }
+.rhyme { white-space: pre-line; padding: 12px 14px; border-radius: 16px; background: var(--sky); font-style: italic; font-size: min(17px, 4.3vw); }
+.runes { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.rune { display: grid; place-items: center; width: 44px; height: 50px; border: 2px solid var(--ink); border-radius: 13px; background: #ffe08a; box-shadow: 0 3px 0 var(--ink); font: 700 28px/1 'Baloo 2', sans-serif; }
+.rune.none { background: #e6dcef; color: #8d84a0; box-shadow: none; }
+#talk .who { max-height: none; }
+.guess { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .guess .answer { text-transform: uppercase; } .guess > p { grid-column: 1 / -1; margin: 0; }
+#talk #word { text-transform: uppercase; }
+.entry { margin-top: 8px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; padding: 4px 12px 4px 6px; }
+.entry summary { display: flex; align-items: center; gap: 9px; cursor: pointer; font: 700 19px/1.15 'Baloo 2', sans-serif; list-style: none; } .entry summary::-webkit-details-marker { display: none; }
+.entry summary::after { content: '+'; margin-left: auto; font-size: 25px; } .entry[open] summary::after { content: '–'; }
+.entry img { width: 50px; height: 50px; object-fit: contain; }
+.entry p { margin: 9px 6px; }
+.pick.claim { padding: 11px 14px; font-size: 18px; }
+@media (max-height: 640px) { #talk.tale p { font-size: 17px; line-height: 1.3; } }

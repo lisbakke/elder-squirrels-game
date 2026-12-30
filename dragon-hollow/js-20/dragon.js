@@ -133,6 +133,7 @@ export const COATS = {
   violet: { name: 'Violet', skin: '#9a6fdb', belly: '#ffe3f1', wings: '#5fd0d6' },
   gold: { name: 'Gold', skin: '#f5b731', belly: '#fff6da', wings: '#e8563f' },
   night: { name: 'Night', skin: '#4a4a78', belly: '#c9cff5', wings: '#8f7bf0' },
+  wonder: { name: 'Wonder', skin: '#fdf6ff', belly: '#ffe9f4', wings: '#8fe6e0', spikes: '#ffc4e4', spots: '#c9b2ff', secret: true }, // only after the story ends (see data/tale.js)
 };
 export const RIDER = { fur: '#d9803f', wear: { kind: 'scarf', color: '#3f9fb5' } };
 export const mount = (coat) => dragon({ ...COATS[coat], iris: '#7ad06b', rider: RIDER });

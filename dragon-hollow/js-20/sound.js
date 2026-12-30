@@ -122,6 +122,12 @@ export const sfx = {
     voice(R.baby, 1.4, 1.25, 0.08);
     take('coins', { volume: 0.4, at: 1 });
   },
+  // A wet page turns, and the drops fall back into the pond.
+  page: () => { take('wing', { volume: 0.22, rate: 1.7 }); [0.1, 0.28, 0.42].forEach((at, i) => take('drip', { volume: 0.4 - i * 0.09, at, rate: 1 + i * 0.22 })); ring([1047, 1319], { at: 0.15, volume: 0.08 }); },
+  // Saying hello at one of the locked places.
+  place: () => { take('drip', { volume: 0.5, rate: 0.8 }); take('bubbles', { volume: 0.12 }); ring([1175, 1568], { at: 0.2, volume: 0.06, len: 1.2 }); },
+  // Something that has been shut for a hundred winters is not shut anymore.
+  opens: () => { take('growl', { volume: 0.4, rate: 0.55 }); take('bubbles', { volume: 0.5, at: 0.5 }); take('growl', { volume: 0.35, rate: 0.45, at: 1.5 }); take('crack', { volume: 0.4, rate: 0.6, at: 1 }); ring([392, 523, 659, 784, 1047, 1319, 1568, 2093], { at: 1.6, gap: 0.3, volume: 0.1, len: 1.6 }); },
   crack: () => { take('crack', { volume: 0.7 }); take('crack', { volume: 0.45, at: 0.45, rate: 1.15 }); },
   // The shell falls open, and there is a very first roar.
   hatch: () => {

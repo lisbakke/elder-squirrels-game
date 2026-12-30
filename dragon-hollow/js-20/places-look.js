@@ -1,0 +1,89 @@
+// What the locked places look like, shut and open, and who keeps them.
+// A place is a group with `settle(k)`: 0 is locked, 1 is open, and anything between is on its way.
+import * as T from '../vendor/three.min.js';
+import { Shape, ball, dome, cyl, cone, ring, pill, brick, toonWith } from './toon.js';
+import { eyes } from './dragon.js';
+
+const HALF = Math.PI / 2, GOLD = '#ffc935', INK = '#3b2622';
+const smooth = (k) => k * k * (3 - 2 * k);
+
+// The mark of whoever locked them: a spiral with a dot beneath it, facing +z.
+export function mark(s, p, size, color, turn = [0, 0, 0]) {
+  const q = new T.Quaternion().setFromEuler(new T.Euler(...turn));
+  const put = (x, y, r) => { const v = new T.Vector3(x * size, y * size, 0).applyQuaternion(q); s.add(ball(r * size, 8, 6), color, [p[0] + v.x, p[1] + v.y, p[2] + v.z]); };
+  for (let i = 0; i < 26; i++) { const t = i / 25, a = Math.PI * 0.5 + 0.2 - t * Math.PI * 3.3, r = 0.1 + (1 - t) * 0.42; put(-Math.cos(a) * r, 0.3 + Math.sin(a) * r, 0.085); }
+  put(0, -0.5, 0.12);
+}
+
+// Inky, who has eight arms and needs them all.
+export function inky() {
+  const skin = '#e0709a', pale = '#ffd3df', root = new T.Group(), arms = new Shape(), head = new Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.39, c = Math.cos(a), z = Math.sin(a);
+    [[0.3, 0.16, 0.17], [0.48, 0.11, 0.15], [0.64, 0.1, 0.12], [0.76, 0.17, 0.09], [0.8, 0.28, 0.07]].forEach(([r, y, k], j) => { arms.add(ball(k, 10, 8), skin, [c * r, y, z * r]); if (j === 3 || j === 4) arms.add(ball(k * 0.5, 7, 5), pale, [c * (r - 0.05), y + 0.05, z * (r - 0.05)]); });
+  }
+  arms.add(ball(0.36), skin, [0, 0.3, 0], [1, 0.8, 1]);
+  // One arm always has a book in it.
+  arms.add(pill(0.08, 0.36), skin, [0.5, 0.45, 0.28], 1, [0.3, 0, -0.9]).add(brick(0.34, 0.42, 0.1, 0.03), '#3f63b8', [0.74, 0.72, 0.36], 1, [0, -0.35, -0.15]).add(brick(0.28, 0.38, 0.12, 0.02), '#fff6e2', [0.755, 0.72, 0.36], 1, [0, -0.35, -0.15]);
+  root.add(arms.mesh());
+  head.add(ball(0.47, 20, 15), skin, [0, 0.3, -0.04], [1, 1.18, 0.98]).add(ball(0.1, 8, 6), pale, [0.2, 0.7, 0.14], [1, 0.8, 0.6]).add(ball(0.07, 8, 6), pale, [0.03, 0.78, 0.13], [1, 0.8, 0.6]).add(ball(0.06, 8, 6), pale, [-0.22, 0.68, 0.17], [1, 0.8, 0.6]);
+  head.add(ring(0.1, 0.017, Math.PI * 0.8, 10), INK, [0, -0.02, 0.43], 1, [0.2, 0, Math.PI * 1.1]);
+  for (const k of [-1, 1]) head.add(ring(0.175, 0.02), GOLD, [k * 0.225, 0.15, 0.47]).add(ball(0.075, 8, 6), '#f0958c', [k * 0.34, -0.02, 0.32], [0.8, 0.6, 0.6]);
+  head.add(cyl(0.016, 0.016, 0.1, 6), GOLD, [0, 0.16, 0.5], 1, [0, 0, HALF]);
+  const h = head.mesh(), eye = eyes('#5fb8d6');
+  h.position.set(0, 0.62, 0.02);
+  h.add(eye);
+  root.add(h);
+  root.userData = { head: h, eye, height: 1.7, kind: 'octopus' };
+  return root;
+}
+
+function library() {
+  const g = new T.Group(), rim = new Shape(), up = new T.Group(), s = new Shape();
+  for (let i = 0; i < 15; i++) { const t = (i / 15) * Math.PI * 2; rim.add(ball(0.42, 9, 7), ['#9d93a8', '#b9afc4', '#8d84a0'][i % 3], [Math.cos(t) * 2.35, 0.1, Math.sin(t) * 2.2], [1.15, 0.75 + (i % 4) * 0.1, 0.95], [0, -t, 0]); }
+  for (const [x, z] of [[2.2, 1.1], [-2.3, 0.9], [1.6, -1.7]]) for (let i = 0; i < 3; i++) rim.add(cyl(0.035, 0.045, 0.9 + i * 0.2, 5), '#5f9f58', [x + i * 0.13 - 0.1, 0.5, z + (i % 2) * 0.1], 1, [0, 0, (i - 1) * 0.1]).add(pill(0.075, 0.18), '#8a5a3c', [x + i * 0.13 - 0.1 - (i - 1) * 0.1, 0.95 + i * 0.1, z + (i % 2) * 0.1]);
+  g.add(rim.mesh());
+  const water = new T.Mesh(new T.CircleGeometry(2.25, 34), toonWith({ color: '#56b7dc', transparent: true, opacity: 0.86 }));
+  water.rotation.x = -HALF;
+  water.position.y = 0.17;
+  g.add(water);
+
+  // Steps, pillars and a round roof, with books for walls.
+  const stone = '#efe6d2', roof = '#3f8fa8';
+  s.add(cyl(1.62, 1.75, 0.3, 24), '#cfc3b2', [0, 0.25, 0]).add(cyl(1.4, 1.5, 0.22, 24), stone, [0, 0.5, 0]);
+  s.add(cyl(0.92, 0.92, 1.7, 20), '#7a4e3a', [0, 1.45, -0.12]);
+  const spines = ['#e8563f', '#3f63b8', '#ffc935', '#4f9f6f', '#9b6bb8', '#f0e2c4', '#e0709a'];
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 17; i++) { const a = -0.25 + (i / 16) * (Math.PI + 0.5), tall = 0.34 + ((i * 7 + row * 3) % 4) * 0.035; if (row < 2 && Math.abs(a - HALF) < 0.4) continue; s.add(brick(0.15, tall, 0.12, 0.02), spines[(i * 3 + row * 2) % 7], [Math.cos(a) * 0.95, 0.72 + row * 0.5 + tall / 2, -0.12 + Math.sin(a) * 0.95], 1, [0, HALF - a, 0]); }
+  s.add(brick(0.66, 1.08, 0.12, 0.05), '#2f4f6b', [0, 1.14, 0.84]).add(ball(0.05, 8, 6), GOLD, [0.2, 1.1, 0.93]);
+  for (const a of [0.35, 1.02, 2.12, 2.79, 3.9, 5.5]) s.add(cyl(0.12, 0.14, 1.85, 10), stone, [Math.cos(a) * 1.28, 1.5, Math.sin(a) * 1.28]).add(cyl(0.2, 0.16, 0.12, 10), '#cfc3b2', [Math.cos(a) * 1.28, 2.45, Math.sin(a) * 1.28]);
+  s.add(cyl(1.55, 1.5, 0.22, 24), stone, [0, 2.6, 0]).add(dome(1.36, 24), roof, [0, 2.7, 0], [1, 0.82, 1]);
+  for (let i = 0; i < 8; i++) s.add(ring(1.37, 0.035, HALF, 12), '#8fd3df', [0, 2.7, 0], [1, 0.82, 1], [0, i * 0.785, 0]);
+  s.add(cyl(0.2, 0.26, 0.2, 12), GOLD, [0, 3.88, 0]).add(ball(0.17, 12, 9), GOLD, [0, 4.08, 0]);
+  mark(s, [0, 3.36, 1.24], 0.42, GOLD, [-0.62, 0, 0]);
+  // What the bottom of a pond leaves behind.
+  for (const [x, y, z, r] of [[0.9, 3.4, 0.8, 0.16], [-1.1, 3.2, 0.6, 0.2], [-1.45, 2.7, 0.35, 0.15], [1.2, 2.72, 0.9, 0.13]]) s.add(ball(r, 9, 7), '#5fae78', [x, y, z], [1.2, 0.5, 1.1]);
+  s.add(cone(0.14, 0.12, 5), '#ff8f6b', [-0.62, 3.58, 0.88], 1, [0.8, 0, 0]);
+  up.add(s.mesh());
+  const who = inky();
+  who.position.set(-0.98, 0.58, 1.02);
+  who.scale.setScalar(0.92);
+  who.rotation.y = -0.1;
+  up.add(who);
+  g.add(up);
+  const bubbles = Array.from({ length: 7 }, (_, i) => { const m = new T.Mesh(ball(0.1 + (i % 3) * 0.04, 8, 6), new T.MeshBasicMaterial({ color: '#e6fbff', transparent: true, opacity: 0.7, depthWrite: false })); m.userData = { a: i * 2.4, r: 1.65 + (i % 3) * 0.17, t: i / 7 }; g.add(m); return m; });
+  let open = 0;
+  g.userData = {
+    head: who.userData.head, eye: who.userData.eye, kind: 'place', height: 2, reach: 2.6,
+    settle(k) { open = k; g.userData.isOpen = k === 1; up.position.y = -2.95 * (1 - smooth(k)); who.visible = k > 0.3; g.userData.height = 1.5 + 2.9 * smooth(k); },
+    // Something under there is still breathing. While it rises, the whole pond boils.
+    tick(t, busy = false) { up.rotation.z = busy ? Math.sin(t * 23) * 0.012 : 0; for (const b of bubbles) { const { a, r, t: from } = b.userData, k = (t * (busy ? 1.6 : 0.3) + from) % 1; b.position.set(Math.cos(a) * r, 0.2 + k * (busy ? 1.1 : 0.4), Math.sin(a) * r); b.scale.setScalar(Math.max(0.01, Math.sin(k * Math.PI)) * (busy ? 1.7 : open ? 0.7 : 1)); } },
+  };
+  g.userData.settle(0);
+  return g;
+}
+
+// A stone with the mark on it, for the face of a place that is still shut.
+function stone() { const s = new Shape(); s.add(ball(0.9, 18, 13), '#7d7494', [0, 0, -0.35], [1, 1.1, 0.5]); mark(s, [0, -0.05, 0.12], 0.72, GOLD); return s.mesh(); }
+
+export const looks = { library };
+export const keepers = { library: inky, mark: stone };
