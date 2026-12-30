@@ -6,6 +6,9 @@ const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
   level: 3,       // 0 Hatchling, 1 Flyer, 2 Fire-breather, 3 Legendary
   coat: 'sky',    // the player's own dragon
+  buddy: null,    // the dragon that comes along and grows, by its `i`
+  ride: null,     // the full-grown dragon she flies on instead, by its `i`
+  rideTold: false, // has she heard that full-grown dragons can be ridden?
   played: {},     // game id -> puzzles already played
   progress: {},   // game id -> the puzzle in hand, so leaving never loses anything
   warm: [],       // games finished for the egg in the nest

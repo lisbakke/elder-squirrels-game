@@ -3,7 +3,7 @@ import { Hollow } from './hollow.js';
 import { BABIES, COATS } from './dragon.js';
 import { el, plural } from './util.js';
 import { store, save, deal, growingIsNews } from './store.js';
-import { STAGES, stageFor, gamesToGo, readyToGrow, newborn } from './growing.js';
+import { STAGES, stageFor, gamesToGo, readyToGrow, newborn, favorite, worth, stillGrowing } from './growing.js';
 import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
 import { keepUpToDate, versionLabel } from './update.js';
 import { canAdd, startsFresh, steps, oneTap, add } from './homescreen.js';
@@ -42,7 +42,8 @@ const eggNow = () => (store.babies.length < BABIES.length ? store.babies.length 
 function refresh() {
   const hour = new Date().getHours();
   $('hello').textContent = hour < 12 ? 'Good morning!' : hour < 17 ? 'Good afternoon!' : 'Good evening!';
-  $('date').textContent = store.babies.length ? `${plural(store.babies.length, 'dragon')} hatched` : 'An egg is waiting';
+  const pal = kidOf(store.buddy);
+  $('date').textContent = pal && pal.stage < 2 ? `${pal.name} is with you` : store.babies.length ? `${plural(store.babies.length, 'dragon')} hatched` : 'An egg is waiting';
   // A game she has never finished comes first, then the four take turns.
   const egg = eggNow(), open = egg >= 0 ? GAMES.filter((g) => !store.warm.includes(g.id)) : GAMES;
   const next = open.find((g) => !store.played[g.id]) ?? open[(egg >= 0 ? store.babies.length : store.flowers) % open.length];
@@ -78,7 +79,7 @@ function placeLabels() {
 
 // ---------- talking ----------
 
-function talk({ face, name, text, more = [], yes, no, then, other }) {
+function talk({ face, name, text, more = [], yes, no, then, other, also }) {
   const close = () => { $('talk').close(); world.focus(null); document.body.classList.remove('watching'); };
   document.body.classList.add('watching');
   $('talk').oncancel = (e) => { if (!no) e.preventDefault(); else { world.focus(null); document.body.classList.remove('watching'); other?.(); } };
@@ -86,6 +87,7 @@ function talk({ face, name, text, more = [], yes, no, then, other }) {
     el('img.face', { src: pic(face), alt: '' }), el('h2', { tabIndex: -1, autofocus: true }, name), el('p', {}, text), ...more,
     el('div.answers', {},
       yes && el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); close(); then?.(); } }, yes),
+      also && el('button.big.second', { type: 'button', onclick: () => { wake(); sfx.tap(); close(); also[1](); } }, also[0]),
       no && el('button.plain.big', { type: 'button', onclick: () => { close(); other?.(); } }, no)),
   );
   $('talk').showModal();
@@ -105,7 +107,7 @@ function go(id) {
     if (BY_HOST[id]) meet(BY_HOST[id]);
     else if (id === 'hazel') keeper();
     else if (id === 'walnut') joke();
-    else visitBaby(who);
+    else visitBaby(kidOf(who.baby));
   });
 }
 
@@ -126,9 +128,17 @@ function joke() {
   talk({ face: 'walnut', name: 'Walnut', text: JOKES[chat++ % JOKES.length], yes: 'Tell me another!', no: 'Ha! Bye, Walnut', then: () => { world.focusHost('walnut'); joke(); } });
 }
 const kidOf = (i) => store.babies.find((b) => b.i === i);
-const growth = (kid) => (gamesToGo(kid) > 0 ? `${STAGES[kid.stage]}. Grows in ${plural(gamesToGo(kid), 'more game')}.` : 'Full grown.');
-function visitBaby(who) {
-  talk({ face: who.id, name: who.name, text: `${who.name} ${PURRS[who.stage][(who.baby + chat++) % PURRS[who.stage].length]}`, more: [el('p.fine', {}, growth(kidOf(who.baby)))], yes: 'Pat, pat!', no: 'Change the name', then: () => { who.hop = 1; sfx.pat(); }, other: () => nameIt(who.baby, who.name, () => {}) });
+const growth = (kid) => (gamesToGo(kid) > 0 ? `${STAGES[kid.stage]}. Needs ${plural(gamesToGo(kid), 'more game')} to grow, and loves ${GAMES.find((g) => g.id === favorite(kid.i)).title}, which counts double.` : 'Full grown.');
+function visitBaby(kid) {
+  const little = kid.stage < 2, mine = store.buddy === kid.i, flying = store.ride === kid.i, grown = kid.stage === 2, lines = PURRS[kid.stage];
+  const pat = () => { const who = world.people['baby' + kid.i]; if (who) who.hop = 1; sfx.pat(); };
+  talk({
+    face: 'baby' + kid.i, name: kid.name, text: mine && little ? `${kid.name} is coming along with you!` : flying ? `${kid.name} loves flying with you!` : `${kid.name} ${lines[(kid.i + chat++) % lines.length]}`,
+    more: [el('p.fine', {}, growth(kid))],
+    yes: flying ? 'Keep flying' : grown ? `Fly on ${kid.name}!` : mine ? 'Pat, pat!' : 'Come along with me!', then: flying ? null : grown ? () => mountUp(kid.i) : mine ? pat : () => { bring(kid.i); sfx.pat(); },
+    also: flying ? [`Back to my ${COATS[store.coat].name} dragon`, () => mountUp(null)] : grown || (little && !mine) ? ['Pat, pat!', pat] : null,
+    no: 'Change the name', other: () => nameIt(kid.i, kid.name, () => {}),
+  });
 }
 
 // ---------- playing ----------
@@ -161,7 +171,8 @@ function play(game) {
       const news = !store.warm.includes(game.id) && eggNow() >= 0;
       if (news) store.warm.push(game.id);
       store.flowers++;
-      for (const kid of store.babies) kid.games++; // whatever the game and however it went
+      const pal = kidOf(store.buddy);
+      if (pal && pal.stage < 2) pal.games += worth(pal, game.id); // however it went
       save();
       if (won) sfx.win(); else sfx.sigh();
       const end = () => finish(game, text, won, news);
@@ -198,11 +209,12 @@ function finish(game, text, won, news) {
   const ready = store.warm.length >= WARMTH, left = WARMTH - store.warm.length;
   world.focusHost(game.host);
   world.people[game.host].hop = 1;
-  const growing = readyToGrow(store.babies).length;
+  const growing = readyToGrow(store.babies).length, pal = kidOf(store.buddy);
+  const cheer = !pal || pal.stage > 1 ? '' : growing ? ` And ${pal.name} feels strange...` : ` ${worth(pal, game.id) > 1 ? `${pal.name} loves this game, so it counted double!` : `${pal.name} is growing!`} ${plural(gamesToGo(pal), 'more game')} to go.`;
   const heads = won ? ['Roarsome!', 'Blazing brilliant!', 'You did it!', 'Dragon-tastic!'] : ['Good try!', 'So close!'];
   talk({
     face: game.host, name: heads[store.flowers % heads.length],
-    text: `${text}${news && !ready ? ` The egg feels warmer! ${left === 1 ? 'One more game' : 'Two more games'} to go.` : ''}`,
+    text: `${text}${news && !ready ? ` The egg feels warmer! ${left === 1 ? 'One more game' : 'Two more games'} to go.` : ''}${ready ? '' : cheer}`,
     yes: ready ? 'What is that noise?' : growing ? 'Look, somebody is wiggling!' : 'Play another', no: ready || growing ? null : 'Back to the hollow',
     then: () => (ready ? hatch() : growing ? growUp() : play(game)), other: refresh,
   });
@@ -213,26 +225,28 @@ function finish(game, text, won, news) {
 // Shows everybody who is ready at their new size, one at a time. If the page closes first, it happens next time.
 function growUp() {
   const [kid] = readyToGrow(store.babies);
-  if (!kid) { refresh(); return; }
+  if (!kid) { settle(); return; }
   const stage = stageFor(kid.games), who = world.people['baby' + kid.i];
   const news = () => {
     kid.stage = stage;
     save();
-    world.setBabies(store.babies);
+    world.setBabies(store.babies, store.buddy);
     makeLabels();
     refresh();
     world.nudgePlayer();
     const now = world.people['baby' + kid.i];
-    if (now) { world.focus(now.group.position, stage === 2 ? 0.8 : 0.66); now.hop = 1; }
+    if (now) { world.focus(now.group.position, stage === 2 ? 1 : 0.66); now.hop = 1; }
     talk({
       face: 'baby' + kid.i, name: stage === 2 ? `${kid.name} is full grown!` : `${kid.name} grew!`,
-      text: stage === 2 ? `Look at those wings! ${kid.name} is one of the great dragons of the hollow now.` : `${kid.name} is a youngster now. ${plural(gamesToGo(kid), 'more game')}, and ${kid.name} will be full grown!`,
-      yes: 'Hooray!', then: growUp,
+      text: stage === 2 ? `Behold! ${kid.name} is one of the great dragons of the hollow now, and big enough to carry you. Shall we fly?` : `${kid.name} is a youngster now. ${plural(gamesToGo(kid), 'more game')}, and ${kid.name} will be full grown!`,
+      yes: stage === 2 ? `Fly on ${kid.name}!` : 'Hooray!', no: stage === 2 ? 'Not now' : null,
+      then: () => { if (stage === 2) mountUp(kid.i); growUp(); }, other: growUp,
     });
+    if (stage === 2) { store.rideTold = true; save(); }
   };
   document.body.classList.add('watching');
   if (!who) { news(); return; } // it lives out of sight, now that the hollow is crowded
-  world.focus(who.group.position, stage === 2 ? 0.8 : 0.66);
+  world.focus(who.group.position, stage === 2 ? 1 : 0.66);
   sfx.grow(stage);
   world.grow(kid.i, stage, news);
 }
@@ -242,14 +256,67 @@ function tellGrowing() {
   const grew = readyToGrow(store.babies);
   for (const kid of grew) kid.stage = stageFor(kid.games);
   save();
-  if (grew.length) { world.setBabies(store.babies); makeLabels(); world.nudgePlayer(); }
+  if (grew.length) { world.setBabies(store.babies, store.buddy); makeLabels(); world.nudgePlayer(); }
   const face = (grew[0] ?? store.babies.at(-1)).i;
   talk({
     face: 'baby' + face, name: grew.length ? 'Your dragons grew!' : 'Your dragons can grow!',
-    text: 'Now every game you finish helps all your dragons grow, from hatchling to youngster to full grown.',
+    text: 'Dragons grow as you finish games, from hatchling to youngster to full grown.',
     more: grew.length ? [el('div.brood.grew', {}, grew.map((kid) => el('div.kid', {}, el('img', { src: pic('baby' + kid.i), alt: '' }), kid.name, el('small', {}, STAGES[kid.stage]))))] : [],
-    yes: 'Hooray!', then: () => { sfx.win(); refresh(); },
+    yes: 'Hooray!', then: () => { sfx.win(); settle(); },
   });
+}
+
+// ---------- who comes along ----------
+
+function bring(i) {
+  store.buddy = i;
+  save();
+  world.setBabies(store.babies, store.buddy);
+  makeLabels();
+  refresh();
+}
+const needsBuddy = () => stillGrowing(store.babies).length > 0 && !(kidOf(store.buddy)?.stage < 2);
+function chooseBuddy() {
+  const first = store.buddy === null, little = stillGrowing(store.babies);
+  talk({
+    face: 'baby' + little[0].i, name: first ? 'Who comes along?' : 'Who comes along next?',
+    text: first ? 'Pick one dragon to fly with you. When you finish games, that is the one that grows! You can switch any time.' : 'Pick the next dragon to fly with you and grow.',
+    more: [el('div.brood.pickone', {}, little.map((kid) => el('button.kid', { type: 'button', onclick: () => { wake(); sfx.greet('baby' + kid.i, 'dragon', kid.stage); $('talk').close(); world.focus(null); document.body.classList.remove('watching'); bring(kid.i); } },
+      el('img', { src: pic('baby' + kid.i), alt: '' }), kid.name, el('small', {}, `Loves ${GAMES.find((g) => g.id === favorite(kid.i)).title}`))))],
+  });
+}
+
+// Whatever is still waiting to be told, one thing after another, and then back to the hollow.
+function settle() {
+  refresh();
+  if (readyToGrow(store.babies).length) growUp();
+  else if (!store.rideTold && store.babies.some((b) => b.stage === 2)) tellRiding();
+  else if (needsBuddy()) chooseBuddy();
+}
+
+// ---------- riding ----------
+
+// Off with the old dragon, on with the new. `null` is the one she started with.
+function mountUp(i) {
+  store.ride = i;
+  save();
+  world.setMount(store.coat, i);
+  world.setBabies(store.babies, store.buddy);
+  makeLabels();
+  world.nudgePlayer();
+  world.joy = 1.4;
+  world.mount.breath = 1;
+  if (i !== null) { sfx.rustle(); sfx.greet('baby' + i, 'dragon', 2); }
+  refresh();
+}
+
+// Once, for somebody who already has a full-grown dragon.
+function tellRiding() {
+  const big = store.babies.find((b) => b.stage === 2);
+  if (!big) return;
+  store.rideTold = true;
+  save();
+  talk({ face: 'baby' + big.i, name: `${big.name} can carry you!`, text: 'You can fly around the hollow on any full-grown dragon. Visit one, or pick it in My dragons.', yes: `Fly on ${big.name}!`, no: 'Not now', then: () => { mountUp(big.i); settle(); }, other: settle });
 }
 
 // ---------- the egg ----------
@@ -264,9 +331,11 @@ function hatch() {
   world.hatch(i, () => nameIt(i, BABIES[i].name, (name) => {
     store.babies.push(newborn(i, name));
     store.warm = [];
+    const alone = !(kidOf(store.buddy)?.stage < 2);
+    if (alone) store.buddy = i;
     save();
     world.endHatch();
-    world.setBabies(store.babies);
+    world.setBabies(store.babies, store.buddy);
     world.setEgg(eggNow());
     makeLabels();
     refresh();
@@ -274,7 +343,8 @@ function hatch() {
     const kid = world.people['baby' + i];
     world.focus(kid.group.position, 0.66);
     kid.hop = 1;
-    talk({ face: 'baby' + i, name: `Welcome, ${name}!`, text: eggNow() < 0 ? `${name} was the very last egg. You hatched them all! Keep playing, and ${name} will grow.` : `${name} has moved into the hollow, and Hazel has found a new egg. Every game you finish will help ${name} grow!`, yes: 'Hooray!', then: growUp });
+    talk({ face: 'baby' + i, name: `Welcome, ${name}!`, text: `${eggNow() < 0 ? `${name} was the very last egg. You hatched them all!` : `${name} has moved into the hollow, and Hazel has found a new egg.`} ${alone ? `${name} is coming along with you, and will grow as you finish games!` : `Should ${name} come along and grow now, or do you want to stay with ${kidOf(store.buddy).name}?`}`,
+      yes: alone ? 'Hooray!' : `Bring ${name}`, no: alone ? null : `Stay with ${kidOf(store.buddy).name}`, then: () => { if (!alone) bring(i); settle(); }, other: settle });
   }));
 }
 
@@ -283,7 +353,7 @@ function nameIt(i, was, then) {
   box.onfocus = () => box.select();
   const give = () => {
     const name = box.value.trim() || was, kept = store.babies.find((b) => b.i === i);
-    if (kept) { kept.name = name; save(); world.people['baby' + i].name = name; makeLabels(); refresh(); }
+    if (kept) { kept.name = name; save(); if (world.people['baby' + i]) world.people['baby' + i].name = name; makeLabels(); refresh(); }
     then(name);
   };
   box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('talk').querySelector('.answers .big').click(); } };
@@ -300,16 +370,16 @@ const option = (label, on, pick) => el(`button.option${on ? '.on' : ''}`, { type
 
 function openDragons() {
   sheet('My dragons',
-    el('p', {}, `${store.babies.length} of ${BABIES.length} hatched. Every egg needs three different games, and every game you finish helps them all grow.`),
+    el('p', {}, `${store.babies.length} of ${BABIES.length} hatched. Every egg needs three different games. The dragon that comes along with you grows. Tap one to say hello or bring it along.`),
     el('div.brood', {}, BABIES.map((_, i) => {
       const mine = store.babies.find((b) => b.i === i);
-      return el(`div.kid${mine ? '' : '.egg'}`, {}, el('img', { src: pic(mine ? 'baby' + i : 'egg' + i), alt: '' }), mine ? mine.name : i === eggNow() ? 'In the nest' : '?', mine && el('small', {}, STAGES[mine.stage]), mine && gamesToGo(mine) > 0 && el('small', {}, `${plural(gamesToGo(mine), 'game')} left`));
+      return el(mine ? 'button.kid' : 'div.kid.egg', mine ? { type: 'button', onclick: () => { wake(); sfx.tap(); $('sheet').close(); sfx.greet('baby' + i, 'dragon', mine.stage); visitBaby(mine); } } : {}, el('img', { src: pic(mine ? 'baby' + i : 'egg' + i), alt: '' }), mine ? mine.name : i === eggNow() ? 'In the nest' : '?', mine && el('small', {}, STAGES[mine.stage]), store.ride === i && el('small', {}, 'Flying now'), store.buddy === i && mine?.stage < 2 && el('small.with', {}, 'With you'), mine && gamesToGo(mine) > 0 && el('small', {}, `${plural(gamesToGo(mine), 'game')} left`));
     })));
 }
 
 function openGames() {
   sheet('Games', el('div.shelf', {}, GAMES.map((g) => el('button.pick', { type: 'button', onclick: () => { wake(); sfx.tap(); $('sheet').close(); play(g); } },
-    el('img', { src: pic(g.host), alt: '' }), el('span', {}, el('b', {}, g.title), store.progress[g.id] ? 'Carry on where you left off' : g.about)))));
+    el('img', { src: pic(g.host), alt: '' }), el('span', {}, el('b', {}, g.title), store.progress[g.id] ? 'Carry on where you left off' : g.about, kidOf(store.buddy)?.stage < 2 && favorite(store.buddy) === g.id && el('em.loved', {}, `${kidOf(store.buddy).name}'s favorite: counts double!`))))));
 }
 
 function levelPicker(then) {
@@ -320,7 +390,8 @@ function openSettings() {
   sheet('Settings',
     el('h3', {}, 'How tricky?'), levelPicker(openSettings), el('p.fine', {}, 'This changes the next puzzle you start.'),
     el('h3', {}, 'My dragon'),
-    el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.coat === id, onclick: () => { store.coat = id; save(); world.setCoat(id); sfx.tap(); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
+    store.ride !== null && el('p.fine', {}, `You are flying on ${kidOf(store.ride).name}. Pick a color to switch back.`),
+    el('div.coats', {}, Object.entries(COATS).map(([id, c]) => el(`button.coat${store.ride === null && store.coat === id ? '.on' : ''}`, { type: 'button', 'aria-pressed': store.ride === null && store.coat === id, onclick: () => { store.coat = id; sfx.tap(); mountUp(null); openSettings(); } }, el('img', { src: pic('coat-' + id), alt: '' }), c.name))),
     el('h3', {}, 'Sounds'), el('div.options', {}, option('On', set.sound && set.ambience, sound(true, true)), option('Just the games', set.sound && !set.ambience, sound(true, false)), option('Off', !set.sound, sound(false, set.ambience))),
     canAdd() && el('button.small.to-home', { type: 'button', onclick: () => { $('sheet').close(); homeScreen(); } }, 'Put this game on my Home Screen'),
     el('p.version', {}, versionLabel));
@@ -368,7 +439,7 @@ function welcome() {
 
 async function start() {
   try {
-    world = new Hollow($('world'), { flowers: store.flowers, coat: store.coat, babies: store.babies, next: eggNow() });
+    world = new Hollow($('world'), { flowers: store.flowers, coat: store.coat, ride: store.ride, buddy: store.buddy, babies: store.babies, next: eggNow() });
   } catch (error) {
     console.error(error);
     $('loading').replaceChildren(el('p', {}, 'The hollow could not be drawn here. Please try an up-to-date Safari or Chrome.'));
@@ -392,7 +463,7 @@ async function start() {
   if (store.warm.length >= WARMTH) hatch(); // the page closed just before an egg hatched
   else if (!store.met) welcome();
   else if (growingIsNews) tellGrowing();
-  else if (readyToGrow(store.babies).length) growUp(); // or just before a dragon grew
+  else if (readyToGrow(store.babies).length || needsBuddy() || (!store.rideTold && store.babies.some((b) => b.stage === 2))) settle(); // the page closed before these were told
   else try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it was only a request */ }
   const busy = () => active || world.hatching || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
   keepUpToDate(() => !busy(), () => Promise.resolve());
