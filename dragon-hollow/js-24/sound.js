@@ -122,10 +122,13 @@ export const sfx = {
     voice(R.baby, 1.4, 1.25, 0.08);
     take('coins', { volume: 0.4, at: 1 });
   },
+  // Something very heavy hits something very solid.
+  stomp: () => { voice(R.puff, 0, { len: 0.5, volume: 0.6, from: 90, to: 240, rise: 0.05 }); take('crack', { volume: 0.5, rate: 0.55 }); },
   // A wet page turns, and the drops fall back into the pond.
   page: () => { take('wing', { volume: 0.22, rate: 1.7 }); [0.1, 0.28, 0.42].forEach((at, i) => take('drip', { volume: 0.4 - i * 0.09, at, rate: 1 + i * 0.22 })); ring([1047, 1319], { at: 0.15, volume: 0.08 }); },
   // Saying hello at one of the locked places.
   place: (id) => {
+    if (id === 'sky') { take('wing', { volume: 0.3, rate: 0.7 }); ring([880, 1175, 1480, 1760], { at: 0.2, gap: 0.14, volume: 0.06, len: 1.8 }); return; }
     if (id === 'vault') { take('growl', { volume: 0.3, rate: 0.6 }); ring([392, 587, 880], { at: 0.3, gap: 0.16, volume: 0.07, len: 1.6 }); return; }
     take('drip', { volume: 0.5, rate: 0.8 }); take('bubbles', { volume: 0.12 }); ring([1175, 1568], { at: 0.2, volume: 0.06, len: 1.2 }); },
   // Something that has been shut for a hundred winters is not shut anymore.

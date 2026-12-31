@@ -558,7 +558,7 @@ export class World {
     const d = this.dist * this.reach;
     this.camera.position.set(this.look.x, 9.2 * d, this.look.z + 12.4 * d);
     // On a phone the speech card fills the lower half, so aim below the subject.
-    const drop = this.focusOn && this.camera.aspect < 1 ? 4.6 : 1;
+    const drop = this.focusOn && !this.focusOn.open && this.camera.aspect < 1 ? 4.6 : 1;
     this.sink += (drop - this.sink) * k;
     this.camera.lookAt(this.look.x, 0.9, this.look.z + this.sink * d);
     this.sun.position.set(this.look.x - 7, 17, this.look.z + 9);

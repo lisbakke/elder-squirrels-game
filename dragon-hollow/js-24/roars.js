@@ -129,6 +129,26 @@ export const HELLO = {
     t = word([225, 240], { len: 0.17, rattle: 22, rough: 0.3, mouth: 700, smoke: 0.08 })(ctx, out, t, 1) + 0.04;
     return word([250, 270, 400], { len: 0.42, rattle: 24, rough: 0.3, mouth: 850, smoke: 0.08 })(ctx, out, t, 1);
   },
+  // The rivals. Grudge: a boiler clearing its throat, then steam.
+  grudge: (ctx, out, t) => {
+    t = word([110, 150, 95], { len: 0.8, volume: 0.28, rattle: 14, rough: 0.8, mouth: 520 })(ctx, out, t, 1) + 0.05;
+    return puff(ctx, out, t, { len: 0.7, volume: 0.22, from: 1800, to: 4200, rise: 0.08 });
+  },
+  // Vesper: a whisper that sinks, with a few small bells.
+  vesper: (ctx, out, t) => {
+    [1760, 1319, 988].forEach((f, i) => crystal(ctx, out, t + i * 0.2, f, 0.05, 1.4));
+    return word([420, 360, 250], { len: 0.9, volume: 0.13, rattle: 22, rough: 0.15, mouth: 1100, smoke: 0.5 })(ctx, out, t, 1);
+  },
+  // Jinx: a giggle that climbs, and bells.
+  jinx: (ctx, out, t) => {
+    for (let i = 0; i < 4; i++) { crystal(ctx, out, t, 1568 + i * 260, 0.06, 0.4); t = word([420 + i * 60, 560 + i * 70], { len: 0.11, volume: 0.16, rattle: 36, rough: 0.3, mouth: 1700, smoke: 0 })(ctx, out, t, 1) + 0.04; }
+    return word([700, 480, 820], { len: 0.35, volume: 0.15, rattle: 34, rough: 0.3, mouth: 1700, smoke: 0 })(ctx, out, t, 1);
+  },
+  // Captain Brine: "Arrr!", from under water.
+  brine: (ctx, out, t) => {
+    for (let i = 0; i < 3; i++) puff(ctx, out, t + i * 0.12, { len: 0.12, volume: 0.2, from: 300 + i * 120, to: 700 + i * 160, q: 4 });
+    return word([150, 260, 235, 165], { len: 1.0, volume: 0.25, rattle: 12, rough: 0.7, mouth: 700 })(ctx, out, t + 0.25, 1);
+  },
 };
 // Anybody new says a plain, friendly "rrawr", pitched by name so that no two are quite alike.
 export function hello(id) {

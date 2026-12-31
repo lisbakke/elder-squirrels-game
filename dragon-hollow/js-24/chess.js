@@ -127,7 +127,7 @@ export default {
       ctx.save();
     };
     const next = () => {
-      state.id = choose(skill.rating, skill.seen, state.kinds);
+      state.id = choose(skill.rating + (ctx.rules?.hard ? 120 : 0), skill.seen, state.kinds);
       Object.assign(state, { step: 0, how: 'clean', misses: 0, hints: 0, eased: false });
       ctx.save();
       start();

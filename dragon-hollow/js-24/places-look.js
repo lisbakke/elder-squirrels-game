@@ -120,8 +120,70 @@ function vault() {
   return g;
 }
 
+// Cirrus, a whale as light as the clouds it eats.
+export function cirrus() {
+  const skin = '#8fc7ee', pale = '#f4fbff', root = new T.Group(), body = new Shape(), head = new T.Group(), tail = new Shape();
+  body.add(ball(0.85, 22, 15), skin, [0, 0.85, 0], [1.02, 0.86, 1.2]).add(ball(0.78, 20, 13), pale, [0, 0.68, 0.14], [1, 0.8, 1.17]);
+  for (let i = -2; i < 3; i++) body.add(ball(0.05, 6, 5), '#c4dcec', [i * 0.2, 0.42 + Math.abs(i) * 0.05, 1 - Math.abs(i) * 0.07], [0.35, 2.2, 0.35], [0.45, 0, 0]);
+  for (const k of [-1, 1]) body.add(ball(0.36, 12, 8), skin, [k * 0.98, 0.5, 0.15], [1.05, 0.26, 0.6], [0, k * 0.3, -k * 0.45]).add(ball(0.09, 9, 7), '#ffb3c4', [k * 0.62, 0.75, 0.8], [1, 0.7, 0.6]);
+  // It wears a cloud for a hat, and trails some more.
+  for (const [x, y, z, r] of [[0, 1.62, -0.1, 0.34], [0.34, 1.55, -0.12, 0.25], [-0.34, 1.54, -0.08, 0.26], [0.13, 1.82, -0.12, 0.24], [0.9, 0.2, -0.3, 0.26], [-0.85, 0.16, -0.2, 0.3], [0.2, 0.08, 0.2, 0.33], [-0.35, 0.05, 0.25, 0.27], [0.62, 0.08, 0.15, 0.24]]) body.add(ball(r, 12, 9), '#ffffff', [x, y, z]);
+  root.add(body.mesh());
+  const face = new Shape().add(ring(0.24, 0.022, Math.PI * 0.75, 12), INK, [0, -0.1, 0.13], 1, [0.1, 0, Math.PI * 1.125]);
+  head.position.set(0, 0.93, 0.9);
+  const eye = eyes('#4a6fc0');
+  eye.position.set(0, 0.02, -0.33); eye.scale.set(1.75, 1.05, 1);
+  head.add(face.mesh({ lined: false }), eye);
+  root.add(head);
+  tail.add(ball(0.3, 12, 9), skin, [0, 0, 0], [0.9, 0.8, 1.5]).add(ball(0.2, 10, 8), skin, [0, 0.28, -0.35], [0.8, 1.2, 1]);
+  for (const k of [-1, 1]) tail.add(ball(0.3, 12, 8), skin, [k * 0.28, 0.58, -0.42], [1.15, 0.28, 0.65], [0.3, 0, k * 0.4]);
+  const t = tail.mesh();
+  t.position.set(0, 0.85, -1.1);
+  root.add(t);
+  root.userData = { head, eye, tail: t, height: 2.1, kind: 'whale' };
+  return root;
+}
+
+function skyIsland() {
+  const g = new T.Group(), foot = new Shape(), isle = new T.Group(), s = new Shape(), HIGH = 7.6, LOW = 2.6;
+  // Down below: the stone it was tied to.
+  foot.add(cyl(0.95, 1.1, 0.35, 9), '#8d84a0', [0, 0.17, 0]).add(brick(0.95, 1.25, 0.42, 0.1), '#b9afc4', [0, 0.9, -0.1], 1, [-0.12, 0, 0.04]);
+  mark(foot, [0, 0.98, 0.14], 0.6, GOLD, [-0.12, 0, 0]);
+  g.add(foot.mesh());
+  const chain = Array.from({ length: 9 }, (_, i) => { const m = new Shape().add(ring(0.14, 0.045, Math.PI * 2, 12), '#d9a53a', [0, 0, 0], [0.8, 1.25, 1]).mesh(); m.rotation.y = (i % 2) * HALF; g.add(m); return m; });
+  // Up above: grass on a rock that comes to a point, a castle, a waterfall that never lands.
+  s.add(cyl(1.75, 1.6, 0.35, 22), '#8ccf7a', [0, 0, 0]).add(cyl(1.62, 1.15, 0.75, 13), '#a98a6d', [0, -0.52, 0]).add(cyl(1.15, 0.5, 0.9, 11), '#93765c', [0.08, -1.3, 0]).add(cone(0.52, 0.9, 9), '#7d634c', [0.12, -2.1, 0], 1, [Math.PI, 0, 0]);
+  const wall = '#fdf6ff', roof = '#f28bb0';
+  s.add(brick(1.15, 0.85, 0.8, 0.07), wall, [0, 0.55, -0.45]).add(brick(0.36, 0.52, 0.1, 0.04), '#8a5ac0', [0, 0.42, -0.02]);
+  for (const [x, z, h, r] of [[-0.68, -0.3, 1.5, 0.27], [0.68, -0.3, 1.5, 0.27], [0.05, -0.85, 2.35, 0.33]]) s.add(cyl(r, r * 1.06, h, 12), wall, [x, h / 2 + 0.1, z]).add(cone(r * 1.45, 0.75, 12), roof, [x, h + 0.45, z]).add(ball(0.07, 8, 6), GOLD, [x, h + 0.86, z]).add(cyl(0.09, 0.09, 0.06, 10), '#ffe79a', [x, h * 0.75, z + r], 1, [HALF, 0, 0]);
+  s.add(cyl(0.07, 0.1, 0.5, 7), '#7d5a5c', [1.2, 0.38, 0.35]).add(ball(0.36, 12, 9), '#ffc0d2', [1.2, 0.85, 0.35], [1, 0.9, 1]);
+  s.add(ball(0.32, 12, 8), '#7fd4f0', [-0.95, 0.15, 0.7], [1.3, 0.25, 0.9]).add(pill(0.17, 1.7), '#a9e6fa', [-1.12, -0.85, 1.22], [1.3, 1, 0.6]);
+  for (const [x, y, z, r] of [[-1.7, -0.5, 0.5, 0.42], [-1.25, -0.72, 0.9, 0.36], [1.7, -0.4, 0.3, 0.45], [1.35, -0.75, 0.75, 0.33], [0.3, -1.1, 1.15, 0.35], [-0.2, -1.2, 1.05, 0.28]]) s.add(ball(r, 12, 9), '#ffffff', [x, y, z]);
+  isle.add(s.mesh());
+  const who = cirrus();
+  who.scale.setScalar(0.72);
+  g.add(isle, who);
+  let up = HIGH;
+  g.userData = {
+    head: who.userData.head, eye: who.userData.eye, tail: who.userData.tail, kind: 'place', height: 2, reach: 1.25, lift: 4,
+    settle(k) { up = HIGH + (LOW - HIGH) * smooth(k); isle.position.set(0.4, up, -1.6); who.visible = k > 0.75; g.userData.lift = 0.6 + up * 0.98; g.userData.height = k < 1 ? 2 : 3.4; g.userData.open = k === 1; },
+    tick(t, busy = false) {
+      isle.position.y = up + Math.sin(t * 0.8) * 0.12;
+      isle.rotation.y = Math.sin(t * 0.3) * 0.08;
+      isle.rotation.z = busy ? Math.sin(t * 9) * 0.03 : 0;
+      who.position.set(-1.75 + Math.sin(t * 0.5) * 0.15, up - 1.35 + Math.sin(t * 0.8 + 1) * 0.18, 0.7);
+      who.rotation.set(0, 0.35 + Math.sin(t * 0.5) * 0.1, Math.sin(t * 0.8) * 0.05);
+      // Broken, the chain hangs from the island. Mended, it runs all the way down.
+      const { open } = g.userData, top = isle.position.y - 2.3;
+      chain.forEach((m, i) => { const k = i / 8; m.position.set(open ? 0.45 * (1 - k) : 0.5 + Math.sin(t + i * 0.4) * 0.03 * i, open ? Math.max(0.9, top - k * Math.max(0.4, top - 0.9)) : top - i * 0.27, open ? -1.6 + k * 1.3 : -1.6); m.visible = !open || top - k * 2 > -1; });
+    },
+  };
+  g.userData.settle(0);
+  return g;
+}
+
 // A stone with the mark on it, for the face of a place that is still shut.
 function stone() { const s = new Shape(); s.add(ball(0.9, 18, 13), '#7d7494', [0, 0, -0.35], [1, 1.1, 0.5]); mark(s, [0, -0.05, 0.12], 0.72, GOLD); return s.mesh(); }
 
-export const looks = { library, vault };
-export const keepers = { library: inky, vault: flint, mark: stone };
+export const looks = { library, vault, sky: skyIsland };
+export const keepers = { library: inky, vault: flint, sky: cirrus, mark: stone };

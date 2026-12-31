@@ -21,7 +21,7 @@ export default {
   create: (key, level) => ({ key, found: [], extra: [], sparks: level === 3 ? 0 : 3, hinted: null, shown: false }),
 
   mount(ctx) {
-    const { state, body, level } = ctx, t = trails.find((x) => x.golden === state.key);
+    const { state, body, level, rules = {} } = ctx, t = trails.find((x) => x.golden === state.key);
     const words = Object.keys(t.paths), others = new Set(t.extra.split(' ')), letters = Array(W * H);
     for (const w of words) t.paths[w].forEach((c, i) => { letters[c] = w[i]; });
     const free = level === 0; // the youngest dragons get hints for nothing
@@ -49,7 +49,8 @@ export default {
       word.replaceChildren(path.length ? path.map((c) => letters[c]).join('') : el('i', {}, 'Drag or tap through the letters'));
       sparks.replaceChildren(...(free ? ['Tap Hint whenever you like.'] : [el('span', {}, [0, 1, 2].map((i) => el(`b.spark${i < state.sparks ? '.lit' : ''}`))), state.sparks >= 3 ? 'A hint is ready!' : 'Other real words fill this up for a hint.']));
       check.disabled = path.length < 4;
-      ctx.goal(`Clue: ${t.clue}`);
+      const wait = rules.clue ? 3 - state.found.length : 0; // a rival can hide the clue for a while
+      ctx.goal(wait > 0 ? `The clue is hidden! Find ${wait} more ${wait === 1 ? 'word' : 'words'} to see it.` : `Clue: ${t.clue}`);
       ctx.progress(`${state.found.length} of ${words.length} words`);
       board.setAttribute('aria-label', `Letters, row by row: ${Array.from({ length: H }, (_, y) => letters.slice(y * W, y * W + W).join(' ')).join(', ')}`);
     };

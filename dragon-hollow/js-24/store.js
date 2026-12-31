@@ -5,6 +5,7 @@ import { carryOver } from './eggs.js';
 import { countPerfects, PLACES } from './places.js';
 import { freshStory } from './story.js';
 import { START } from './chess-logic.js';
+import { noBattle } from './battle.js';
 
 const KEY = 'dragon-hollow:v1';
 const fresh = () => ({
@@ -30,13 +31,14 @@ const fresh = () => ({
   opened: [],     // the locked places that have opened, by id (see places.js)
   placesTold: PLACES.length, // how many of the locked places she has been told about, in order
   chess: { rating: START, solved: 0, seen: [], met: {} }, // how good she is getting, the puzzles she has had, and how often she met each idea
+  battle: noBattle(), // the rival who is here, the battle under way, and the trophies (see battle.js)
   story: freshStory(), // how much of the hollow's story she has heard (see story.js)
   settings: { sound: true, ambience: true },
 });
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* start fresh */ }
-export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ...saved?.settings }, story: { ...freshStory(), ...saved?.story } };
+export const store = { ...fresh(), ...saved, settings: { ...fresh().settings, ...saved?.settings }, story: { ...freshStory(), ...saved?.story }, battle: { ...noBattle(), ...saved?.battle } };
 // The first chess puzzles started too high for a beginner, and did not explain themselves.
 if (!store.chess.met) Object.assign(store.chess, { rating: Math.min(store.chess.rating, START + 60), met: {} });
 // Somebody whose dragons hatched before they could grow deserves to be told.

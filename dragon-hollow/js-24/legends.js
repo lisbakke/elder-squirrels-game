@@ -605,3 +605,5 @@ export function little(n, look, stage) {
 }
 // Its soft light would turn a cut-out portrait, or its shadow, into a blot.
 export const hideLight = (g) => g.traverse((o) => { if (o.material === veil) o.visible = false; });
+// For the rivals, who are built the same way (rivals.js).
+export { HALF, TAU, INK, GOLD, blend, Painted, high, out, down, halo, feather, crystal, facets, spark, limb, skull, pairs, stare, heart, place, mirrored };

@@ -27,7 +27,7 @@ export default {
   create: (key, level, { board }) => ({ key, board, picked: null, who: null, out: [], tried: [], honest: null, hints: 0, news: '' }),
 
   mount(ctx) {
-    const { state, body } = ctx, b = state.board ?? fibs[state.key], twice = b.says[0].length > 1;
+    const { state, body, rules = {} } = ctx, chances = rules.one ? 1 : GUESSES, b = state.board ?? fibs[state.key], twice = b.says[0].length > 1;
     const tellers = el('div.tellers'), board = el(`div.treasures.board16${b.words.length < 16 ? '.twelve' : ''}`), lamps = el('div.sparks.verdict', { role: 'status' });
     const cross = el('button.small', { type: 'button', onclick: () => crossOut() });
     const go = el('button.big', { type: 'button', onclick: () => submit() });
@@ -54,7 +54,7 @@ export default {
         const gold = over && w === b.answer, on = !over && state.picked === w;
         return el(`button.treasure${gold ? '.gold' : ''}${on ? '.on' : ''}${!gold && (over || gone(w)) ? '.gone' : ''}${state.tried.includes(w) ? '.missed' : ''}${!over && !gone(w) && state.lit?.includes(w) ? '.scent' : ''}`, { type: 'button', style: `--n:${Math.max(6, w.length)}`, 'aria-pressed': on, 'aria-label': `${w}${!gold && gone(w) ? ', crossed out' : ''}`, onclick: () => pick(w) }, el('span', {}, w));
       }));
-      const all = GUESSES + (state.bonus ?? 0), left = all - state.tried.length;
+      const all = chances + (state.bonus ?? 0), left = all - state.tried.length;
       lamps.replaceChildren(el('span', { role: 'img', 'aria-label': `${left} of ${all} guesses left` }, Array.from({ length: all }, (_, i) => el(`b.lantern${i < left ? '.lit' : ''}`))), state.news || 'Tap the dragon who is fibbing and the word that is the treasure.');
       cross.disabled = !state.picked;
       cross.textContent = state.out.includes(state.picked) ? 'Put back' : 'Cross out';
@@ -98,7 +98,7 @@ export default {
         state.news = whyNot(b, state.picked);
         state.picked = null;
         ctx.sfx.soft();
-        if (state.tried.length < GUESSES + (state.bonus ?? 0)) { redraw(); return; }
+        if (state.tried.length < chances + (state.bonus ?? 0)) { redraw(); return; }
       }
       over = true;
       draw();

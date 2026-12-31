@@ -17,7 +17,8 @@ export default {
   create: (key) => ({ key, order: rng(`hoard${key}`).shuffle(hoards[key].flatMap((g) => g.words)), picked: [], solved: [], tried: [], lanterns: 4, told: [] }),
 
   mount(ctx) {
-    const { state, body } = ctx, groups = hoards[state.key];
+    const { state, body, rules = {} } = ctx, groups = hoards[state.key], most = rules.two ? 2 : 4; // a rival may take two lanterns away
+    state.most ??= state.lanterns = Math.min(state.lanterns, most); // once, because a dragon's power can add some
     const board = el('div.treasures'), lamps = el('div.sparks');
     const mix = el('button.small', { type: 'button', onclick: () => { state.order = rng(Math.floor(Math.random() * 1e9)).shuffle(state.order); ctx.sfx.coins(); ctx.save(); draw(); } }, 'Shuffle');
     const none = el('button.small', { type: 'button', onclick: () => { state.picked = []; draw(); } }, 'Clear');
@@ -33,7 +34,7 @@ export default {
         ...state.solved.map((g) => el(`div.hoard.h${g}`, {}, el('b', {}, groups[g].name), el('span', {}, groups[g].words.join(', ')))),
         ...left.map((w) => el(`button.treasure${state.picked.includes(w) ? '.on' : ''}${mark(w)}`, { type: 'button', style: `--n:${Math.max(6, w.length)}`, 'aria-pressed': state.picked.includes(w), onclick: () => pick(w) }, el('span', {}, w))),
       );
-      lamps.replaceChildren(el('span', { role: 'img', 'aria-label': `${plural(state.lanterns, 'lantern')} left` }, Array.from({ length: Math.max(4, state.lanterns) }, (_, i) => el(`b.lantern${i < state.lanterns ? '.lit' : ''}`))), state.told.length ? `${state.told.length > 1 ? 'Hoards:' : 'One hoard is:'} ${state.told.map((g) => groups[g].name).join(', and ')}` : 'A wrong hoard puts out a lantern.');
+      lamps.replaceChildren(el('span', { role: 'img', 'aria-label': `${plural(state.lanterns, 'lantern')} left` }, Array.from({ length: Math.max(most, state.lanterns) }, (_, i) => el(`b.lantern${i < state.lanterns ? '.lit' : ''}`))), state.told.length ? `${state.told.length > 1 ? 'Hoards:' : 'One hoard is:'} ${state.told.map((g) => groups[g].name).join(', and ')}` : 'A wrong hoard puts out a lantern.');
       go.disabled = state.picked.length !== 4;
       ctx.goal('Choose four that belong together.');
       ctx.progress(`${state.solved.length} of 4 hoards`);
@@ -62,7 +63,7 @@ export default {
         state.tried.push(key);
         state.lanterns--;
         ctx.sfx.soft();
-        if (state.lanterns) ctx.say(counts.includes(3) ? 'So close! Three of those belong together.' : 'Not a hoard. Try another mix.');
+        if (state.lanterns) ctx.say(rules.quiet ? 'Not a hoard.' : counts.includes(3) ? 'So close! Three of those belong together.' : 'Not a hoard. Try another mix.');
       }
       const over = !state.lanterns;
       if (over) { groups.forEach((_, i) => { if (!state.solved.includes(i)) state.solved.push(i); }); state.picked = []; }

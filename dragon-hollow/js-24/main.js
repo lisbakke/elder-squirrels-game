@@ -5,6 +5,7 @@ import { BABIES } from './roster.js';
 import { RARITIES, LEVELLESS, PERFECT, VILLAGE, rarity, flames, feats, heat, flamesLeft, isReady, warm, offers, unhatched } from './eggs.js';
 import { el, plural } from './util.js';
 import { store, save, deal, growingIsNews } from './store.js';
+import { RIVALS, ROUNDS, TRICKS, rivalOf, arrive, heartsOf, tricksOf, trickIn, rulesFor, canFight, begin as beginBattle, loves, strike, dayOf } from './battle.js';
 import { STAGES, stageFor, gamesToGo, readyToGrow, newborn, favorite, worth, stillGrowing } from './growing.js';
 import { powerOf, canHelp, describe, isRested, team, unleash } from './powers.js';
 import { sfx, wake, setPlaying, soundChanged, nearSpring } from './sound.js';
@@ -20,10 +21,11 @@ import fibber from './fibber.js';
 import chess from './chess.js';
 import books from './books.js';
 import runes from './runes.js';
+import sky from './sky.js';
 import { PLACES, placeOf, isOpen, readyPlace, sealsLeft } from './places.js';
 
 const $ = (id) => document.getElementById(id);
-const GAMES = [fireword, trail, hoards, fibber, chess, books, runes]; // one with a `place` is a secret until that place opens
+const GAMES = [fireword, trail, hoards, fibber, chess, books, runes, sky]; // one with a `place` is a secret until that place opens
 const openGamesNow = () => GAMES.filter((g) => isOpen(g, store));
 const BY_HOST = Object.fromEntries(GAMES.map((g) => [g.host, g]));
 const LEVELS = ['Hatchling', 'Flyer', 'Fire-breather', 'Legendary'];
@@ -66,6 +68,7 @@ function refresh() {
   const next = open.find((g) => !store.played[g.id]) ?? open[store.flowers % open.length], pick = egg === null && unhatched(store).length > 0;
   $('warm').replaceChildren(...(egg === null ? [] : [bar(egg)]));
   $('status').textContent = pick ? 'The nest is empty. Which egg will you warm?' : egg === null ? 'Every egg has hatched! Play anything you like.' : eggLine(egg);
+  world.labels.rival?.classList.toggle('boss', store.battle.on || canFight(store.battle, dayOf(new Date())));
   $('next').textContent = pick ? 'Choose an egg' : next.task;
   $('next').onclick = () => { wake(); sfx.tap(); if (pick) openEggs(); else go(next.host); };
   for (const [id, label] of Object.entries(world.labels)) label.classList.toggle('calling', !pick && id === next.host);
@@ -157,7 +160,8 @@ function go(id) {
     who.hop = 1;
     if (who.place) { sfx.place(id); if (store.opened.includes(id)) meet(BY_HOST[id]); else knock(placeOf(id)); return; }
     sfx.greet(id, who.group.userData.kind, who.stage);
-    if (BY_HOST[id]) meet(BY_HOST[id]);
+    if (id === 'rival') faceRival();
+    else if (BY_HOST[id]) meet(BY_HOST[id]);
     else if (id === 'hazel') keeper();
     else if (id === 'walnut') joke();
     else visitBaby(kidOf(who.baby));
@@ -215,7 +219,7 @@ function powerButton(game, run) {
         const news = unleash(kid.i, game, active, store);
         if (!news) { active.say(`There is nothing for ${kid.name} to do right now. The power is still yours!`); return; }
         run.used = true;
-        store.progress[game.id] = run;
+        handOf(run.battle)[game.id] = run;
         save();
         draw();
         sfx.greet('baby' + kid.i, 'dragon', 2);
@@ -281,7 +285,7 @@ const quick = (label, then) => el('button.small', { type: 'button', onclick: () 
 
 const seals = (place) => el(`ul.seals${place.named ? '.named' : ''}`, {}, place.seals(store).map((s) => el(`li${s.done ? '.did' : ''}`, {}, s.name)));
 function knock(place) {
-  talk({ face: 'mark', name: place.name, text: place.locked, more: [el('h3', {}, place.deed), seals(place), el('details.fine', {}, el('summary', {}, 'What makes a game perfect?'), el('ul.perfect', {}, GAMES.filter((g) => !g.place).map((g) => el('li', {}, PERFECT[g.id]))))], yes: 'I will be back!', then: refresh });
+  talk({ face: 'mark', name: place.name, text: place.locked, more: [el('h3', {}, place.deed), seals(place), place.perfect && el('details.fine', {}, el('summary', {}, 'What makes a game perfect?'), el('ul.perfect', {}, GAMES.filter((g) => !g.place).map((g) => el('li', {}, PERFECT[g.id]))))].filter(Boolean), yes: 'I will be back!', then: refresh });
 }
 // It opens while she watches. If the page closes first, it happens next time.
 function openUp(place) {
@@ -322,17 +326,23 @@ const inCave = () => store.babies.filter((b) => !store.home.includes(b.i));
 
 // ---------- playing ----------
 
-function play(game, helper = null) {
-  let run = store.progress[game.id];
-  if (!run) { const next = deal(game, store.level); run = { level: store.level, state: game.create(next.key, store.level, next), helper }; }
+const handOf = (battle) => (battle ? store.battle.runs : store.progress);
+// `battle` is a round against a rival: its game is kept apart from the one she may have in hand for the host.
+function play(game, helper = null, battle = false) {
+  const hand = handOf(battle);
+  let run = hand[game.id];
+  if (!run) { const next = deal(game, store.level); run = { level: store.level, state: game.create(next.key, store.level, next), helper, battle }; }
   let over = false, next = null, timer;
+  const rival = store.battle.rival;
   const body = el('div.body'), goal = el('p.goal'), note = el('p.note', { role: 'status' }), progress = el('span.progress');
   const ctx = {
-    body, sfx, pic, state: run.state, level: run.level,
+    body, sfx, pic, me: pic(store.ride === null ? 'coat-' + store.coat : 'baby' + store.ride), state: run.state, level: run.level,
     // Catching a fibber: one more flower in the hollow, and a tally to be proud of.
     chess: store.chess,
+    rules: battle ? rulesFor(store.battle, game.id) : {},
+    battle: battle ? { rival: store.battle.rival, champion: store.battle.champion } : undefined,
     caught: () => { store.flowers++; store.caught++; return store.caught; },
-    save: () => { if (!over) { store.progress[game.id] = run; save(); } },
+    save: () => { if (!over) { hand[game.id] = run; save(); } },
     goal: (t) => { goal.textContent = t; },
     progress: (t) => { progress.textContent = t; },
     say: (t, ms = 4000) => {
@@ -348,17 +358,18 @@ function play(game, helper = null) {
       if (over) return;
       over = true;
       plays.finish(game.id);
-      delete store.progress[game.id];
+      delete hand[game.id];
       store.played[game.id] = [...new Set([...(store.played[game.id] ?? []), run.state.key])];
-      const news = warm(store, game.id, perfect && !run.used ? 'perfect' : won && !poor ? 'good' : 'tried', game.id === 'chess' ? LEVELLESS : run.level, BABIES, game.worth);
+      const how = perfect && !run.used ? 'perfect' : won && !poor ? 'good' : 'tried', news = warm(store, game.id, how, game.id === 'chess' ? LEVELLESS : run.level, BABIES, game.worth);
       if (perfect && !run.used) store.perfects[game.id] = (store.perfects[game.id] ?? 0) + 1;
       store.flowers++;
       if (store.story.told.length) store.story.games++;
       const pal = kidOf(store.buddy);
       if (pal && pal.stage < 2) pal.games += worth(pal, game.id); // however it went
+      const blow = battle ? strike(store.battle, game.id, how, dayOf(new Date())) : null; // decided now, so closing the page changes nothing
       save();
       if (won) sfx.win(); else sfx.sigh();
-      const end = () => finish(game, text, won, news, run.used && kidOf(run.helper));
+      const end = () => (battle ? land(rival, blow, how, text) : finish(game, text, won, news, run.used && kidOf(run.helper)));
       if (stay) { next = end; stay.replaceChildren(el('button.big', { type: 'button', onclick: () => { wake(); sfx.tap(); end(); } }, 'Continue')); } else setTimeout(end, won ? 1500 : 2600);
     },
   };
@@ -482,6 +493,7 @@ function settle() {
   else if (needsBuddy()) chooseBuddy();
   else if (needsEgg()) openEggs();
   else if (store.placesTold < PLACES.length) tellPlaces();
+  else if (!store.battle.told) landing();
 }
 const needsEgg = () => store.egg === null && unhatched(store).length > 0;
 
@@ -549,6 +561,131 @@ function nameIt(i, was, then) {
   };
   box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('talk').querySelector('.answers .big').click(); } };
   talk({ face: 'baby' + i, name: store.babies.some((b) => b.i === i) ? 'A new name?' : 'It hatched!', text: 'What shall we call this little dragon?', more: [box], yes: 'That is the one!', then: give });
+}
+
+// ---------- boss battles ----------
+
+const champions = () => store.babies.filter((b) => b.stage === 2);
+const hearts = (left, all) => el('div.hearts', { role: 'img', 'aria-label': `${left} of ${all} hearts left` }, Array.from({ length: all }, (_, i) => el(`i${i < left ? '.full' : ''}`)));
+const battleSay = (list) => list[chat++ % list.length];
+const nextDay = (day) => new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+// Is it time for the next rival? They only come once she has a full-grown dragon to stand beside her.
+function lookForRival() {
+  const b = store.battle, was = b.rival, came = arrive(b, dayOf(new Date()), champions().length > 0);
+  if (came) save();
+  if (came || (was && !world.people.rival)) { world.setRival(b.told ? b.rival : null, b.rival && rivalOf(b.rival).name); makeLabels(); }
+}
+// It drops out of the sky and introduces itself.
+function landing() {
+  const b = store.battle, foe = rivalOf(b.rival);
+  b.told = true;
+  save();
+  document.body.classList.add('watching');
+  sfx.rustle();
+  setTimeout(() => sfx.stomp(), 950);
+  world.setRival(foe.id, foe.name, { landing: true, then: () => {
+    makeLabels();
+    world.nudgePlayer();
+    sfx.greet(foe.id, 'dragon', 2);
+    refresh();
+    world.focusHost('rival');
+    talk({ face: 'rival-' + foe.id, name: `${foe.name}, ${foe.title}!`, text: foe.lands, more: [el('p.fine', {}, `A rival has come to the hollow, and stays until ${nextDay(b.until)}.`)], yes: 'I will battle you!', no: 'Not now', then: () => go('rival'), other: settle });
+  } });
+  world.watch(world.rivalPoint);
+}
+
+function faceRival() {
+  const b = store.battle, foe = rivalOf(b.rival);
+  if (b.on) { arena(foe.waits); return; }
+  if (!canFight(b, dayOf(new Date()))) {
+    talk({ face: 'rival-' + foe.id, name: foe.name, text: foe.wins, more: [el('p.fine', {}, `You wore ${foe.name} out a little. Next time it starts with ${heartsOf(b)} hearts.`)], no: 'I will be back!', other: refresh });
+    return;
+  }
+  const all = heartsOf(b);
+  talk({
+    face: 'rival-' + foe.id, name: `${foe.name}, ${foe.title}`, text: foe.waits,
+    more: [hearts(all, all), el('ul.rules', {}, el('li', {}, 'Five rounds, one of each game. You choose the order.'), el('li', {}, el('b', {}, 'A perfect round hits for 2 hearts.'), ' A solved one, or one with a hint or a power, hits for 1.')),
+      el('p.cheats', {}, el('b', {}, `${foe.name} cheats: `), tricksOf(b).map((t) => `${gameOf(TRICKS[t].game).title}: ${TRICKS[t].text.toLowerCase()}`).join('. ') + '.')],
+    yes: 'Choose my champion', no: 'Not now', then: chooseChampion, other: refresh,
+  });
+}
+function chooseChampion() {
+  talk({
+    face: 'rival-' + store.battle.rival, name: 'Who fights with you?', text: 'Your champion hits for 1 extra heart in its favorite game.',
+    more: [el('div.brood.pickone', {}, champions().map((kid) => el(`button.kid.${rarity(kid.i).id}`, { type: 'button', onclick: () => { wake(); $('talk').close(); world.focus(null); document.body.classList.remove('watching'); startBattle(kid.i); } },
+      face('baby' + kid.i), kid.name, el('small', {}, `Loves ${gameOf(favorite(kid.i)).title}`))))],
+    no: 'Not now', other: refresh,
+  });
+}
+function startBattle(i) {
+  beginBattle(store.battle, i);
+  if (store.ride !== i) mountUp(i); else save();
+  plays.open('battle'); plays.leave();
+  sfx.greet(store.battle.rival, 'dragon', 2);
+  arena(`${kidOf(i).name} roars, and the battle begins!`);
+}
+
+// Between rounds: how many hearts are left, and which game comes next.
+function arena(text) {
+  const b = store.battle, foe = rivalOf(b.rival), pal = kidOf(b.champion);
+  world.focusHost('rival');
+  talk({
+    face: 'rival-' + foe.id, name: `${foe.name}: ${plural(b.left, 'heart')} left`, text,
+    more: [hearts(b.left, heartsOf(b)), el('div.rounds', {}, ROUNDS.map((id) => {
+      const did = b.rounds[id], trick = trickIn(b, id), game = gameOf(id);
+      if (did) return el('div.round.did', {}, el('b', {}, game.title), el('span', {}, did.hits ? `${did.how === 'perfect' ? 'Perfect! ' : ''}${plural(did.hits, 'heart')}` : 'Missed'));
+      return el('button.round', { type: 'button', onclick: () => { wake(); sfx.tap(); $('talk').close(); world.focus(null); document.body.classList.remove('watching'); play(game, b.champion, true); } },
+        el('b', {}, game.title), el('span', {}, trick && el('em', {}, TRICKS[trick].text), loves(b, id) && el('em.loved', {}, `${pal.name}'s favorite: 1 extra`), b.runs[id] && 'Carry on', !trick && !loves(b, id) && !b.runs[id] && 'No tricks'));
+    }))],
+    no: 'Back to the hollow', other: afterBattle,
+  });
+}
+// The rounds warm the egg and grow her dragon too, and that news waits until the fighting stops.
+const afterBattle = () => { if (isReady(store.egg, store)) hatch(); else settle(); };
+
+// A round is over: her dragon breathes fire, or the rival does.
+function land(id, { hits, end }, how, text) {
+  if (!active) return;
+  leave();
+  world.setFlowers(store.flowers);
+  const foe = rivalOf(id), who = world.people.rival, me = world.player.position;
+  document.body.classList.add('watching');
+  // She may have been away, so she comes back to stand in front of it.
+  const [x, z] = world.beforeRival();
+  me.set(x, 0, z);
+  world.path = [];
+  world.facing = who.group.position.clone();
+  world.watch(world.rivalPoint);
+  if (hits) { sfx.flame(); for (let i = 0; i < hits; i++) setTimeout(() => sfx.stomp(), 850 + i * 450); } else { sfx.greet(id, 'dragon', 2); setTimeout(() => sfx.flame(), 300); }
+  world.strike(hits, () => {
+    refresh();
+    world.focusHost('rival');
+    const said = `${text} ${hits ? `That hit for ${plural(hits, 'heart')}!` : 'No damage this time.'}`;
+    if (end === 'won') beaten(foe, said);
+    else if (end === 'lost') talk({ face: 'rival-' + id, name: `${foe.name} wins this time`, text: foe.wins, more: [el('p.fine', {}, `${said} ${foe.name} has ${plural(store.battle.left, 'heart')} left, and there are not enough rounds to finish the job. But you wore it out: tomorrow it starts with only ${heartsOf(store.battle)}.`)], yes: 'I will be back!', then: afterBattle });
+    else arena(`${said} "${battleSay(how === 'perfect' ? foe.crit : hits ? foe.hit : foe.miss)}"`);
+  });
+}
+function beaten(foe, said) {
+  const n = store.battle.wins[foe.id];
+  sfx.win();
+  talk({
+    face: 'rival-' + foe.id, name: `You beat ${foe.name}!`, text: n === 1 ? foe.beaten : foe.again, more: [el('p.fine', {}, said)], yes: 'Good battle!',
+    then: () => {
+      document.body.classList.add('watching');
+      world.watch(world.rivalPoint);
+      sfx.rustle();
+      world.rivalLeaves(() => {
+        makeLabels();
+        world.setTrophies(store.battle.wins);
+        world.nudgePlayer();
+        world.focus(world.trophyPoint(foe.id), 0.66);
+        sfx.gold();
+        talk({ face: 'rival-' + foe.id, name: `You won the ${foe.prize}!`, text: `${n > 2 ? 'It has a band of gold now, the highest there is!' : n === 2 ? 'It has a silver band now. Win again for gold!' : 'It stands by the stone gate, for the whole hollow to see.'} The next rival lands on ${nextDay(store.battle.until)}.`, yes: 'Hooray!', then: afterBattle });
+      });
+    },
+  });
 }
 
 // ---------- the story ----------
@@ -711,7 +848,8 @@ function openDragons() {
 }
 
 function openGames() {
-  sheet('Games', el('div.shelf', {}, openGamesNow().map((g) => el('button.pick', { type: 'button', onclick: () => { wake(); sfx.tap(); $('sheet').close(); begin(g); } },
+  const b = store.battle, foe = b.rival && rivalOf(b.rival), when = foe && (b.on ? 'The battle is on!' : canFight(b, dayOf(new Date())) ? 'A boss battle: five rounds, five games' : 'Resting. Come back tomorrow');
+  sheet('Games', foe && el('button.pick.boss', { type: 'button', onclick: () => { wake(); sfx.tap(); $('sheet').close(); go('rival'); } }, el('img', { src: pic('rival-' + foe.id), alt: '' }), el('span', {}, el('b', {}, `${foe.name}, ${foe.title}`), when)), el('div.shelf', {}, openGamesNow().map((g) => el('button.pick', { type: 'button', onclick: () => { wake(); sfx.tap(); $('sheet').close(); begin(g); } },
     el('img', { src: pic(g.host), alt: '' }), el('span', {}, el('b', {}, g.title), store.progress[g.id] ? 'Carry on where you left off' : g.about, kidOf(store.buddy)?.stage < 2 && favorite(store.buddy) === g.id && el('em.loved', {}, `${kidOf(store.buddy).name}'s favorite: counts double!`)))),
     PLACES.filter((p) => !store.opened.includes(p.id)).map((p) => el('button.pick.secret', { type: 'button', onclick: () => { wake(); sfx.tap(); $('sheet').close(); go(p.id); } }, el('img', { src: pic('mark'), alt: '' }), el('span', {}, el('b', {}, 'A secret game'), `Locked in the ${p.name.toLowerCase()}. ${plural(sealsLeft(p, store), 'deed')} to go.`)))));
 }
@@ -782,6 +920,8 @@ async function start() {
     $('loading').replaceChildren(el('p', {}, 'The hollow could not be drawn here. Please try an up-to-date Safari or Chrome.'));
     return;
   }
+  world.setTrophies(store.battle.wins);
+  lookForRival();
   world.onFrame = placeLabels;
   world.onPerson = (who) => { wake(); sfx.tap(); go(who.id); };
   world.onStep = (_, toLava) => { sfx.wing(); nearSpring(toLava); };
@@ -799,7 +939,7 @@ async function start() {
   if (isReady(store.egg, store)) hatch(); // the page closed just before an egg hatched
   else if (!store.met) welcome();
   else if (growingIsNews) tellGrowing();
-  else if (readyToGrow(store.babies).length || !store.eggsTold || store.placesTold < PLACES.length || readyPlace(store) || needsEgg() || needsBuddy() || nextPart(store, true) || (!(store.rideTold && store.powersTold) && store.babies.some((b) => b.stage === 2))) settle(); // the page closed before these were told
+  else if (readyToGrow(store.babies).length || !store.eggsTold || store.placesTold < PLACES.length || readyPlace(store) || needsEgg() || needsBuddy() || nextPart(store, true) || (!(store.rideTold && store.powersTold) && store.babies.some((b) => b.stage === 2)) || !store.battle.told) settle(); // the page closed before these were told
   else try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it was only a request */ }
   const busy = () => active || world.hatching || world.opening || document.querySelector('dialog[open]') || document.body.classList.contains('watching') || $('panel').classList.contains('walking');
   keepUpToDate(() => !busy(), () => Promise.resolve());

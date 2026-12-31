@@ -79,7 +79,7 @@ function mote(element) {
   return new T.ConeGeometry(0.085, 0.22, 4);
 }
 const MOTES = 16;
-function swarm(element) { // one drawing for all of them
+export function swarm(element) { // one drawing for all of them
   const motes = new T.InstancedMesh(mote(element), new T.MeshBasicMaterial({ vertexColors: element === 'page' }), element === 'page' ? 40 : MOTES), [glow, bright] = ELEMENTS[element];
   motes.frustumCulled = false;
   for (let n = 0; n < motes.count; n++) motes.setColorAt(n, new T.Color(n % 3 ? glow : bright));

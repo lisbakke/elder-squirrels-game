@@ -34,11 +34,11 @@ export default {
   create: (key) => ({ key, guesses: [], typing: '', shown: [] }),
 
   mount(ctx) {
-    const { state, body } = ctx, word = state.key, n = word.length;
+    const { state, body, rules = {} } = ctx, word = state.key, n = word.length, most = rules.five ? TRIES - 1 : TRIES; // `rules` are a rival's tricks, in a boss battle
     const rows = el('div.rows'), kb = keyboard((c) => key(c));
     const go = el('button.big', { type: 'button', onclick: () => key('ENTER') }, 'Guess');
     body.append(el('div.fit', {}, rows), go, kb.node);
-    const tries = () => TRIES + (state.bonus ?? 0);
+    const tries = () => most + (state.bonus ?? 0);
     const draw = () => {
       rows.style.cssText = `--cols:${n};--rows:${tries()}`;
       rows.replaceChildren(...Array.from({ length: tries() }, (_, y) => {
@@ -50,7 +50,7 @@ export default {
       }));
       const best = {}, rank = { no: 1, near: 2, yes: 3 };
       state.guesses.forEach((g) => score(g, word).forEach((m, i) => { if ((rank[best[g[i]]] ?? 0) < rank[m]) best[g[i]] = m; }));
-      for (const [c, b] of Object.entries(kb.keys)) b.className = `key ${best[c] ?? (state.burnt?.includes(c) ? 'no' : state.smelt?.includes(c) ? 'near' : '')}`;
+      for (const [c, b] of Object.entries(kb.keys)) b.className = `key ${(!rules.dark && best[c]) || (state.burnt?.includes(c) ? 'no' : state.smelt?.includes(c) ? 'near' : '')}`;
       go.disabled = state.typing.length < n;
       go.textContent = state.typing.length < n ? `Type ${n} letters` : 'Guess this word';
       ctx.goal(state.told ? state.told : state.guesses.length ? 'Green: right place. Yellow: in the word, but somewhere else.' : `Guess the secret word. It has ${n} letters.`);
