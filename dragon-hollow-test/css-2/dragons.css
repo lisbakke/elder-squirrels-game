@@ -1,0 +1,302 @@
+/* Dragon Hollow's own colors and boards, on top of the shared style.css. */
+:root { --ink: #35264d; --paper: #fffaf0; --sun: #ffb93b; --leaf: #1f8265; --leaf-pale: #c9efd9; --sky: #dcd3fb; --amber: #ffab8a; }
+* { touch-action: manipulation; } /* no zooming on a double tap */
+body { background: #c3b8f2; }
+#world { touch-action: none; cursor: grab; }
+#top, #panel { touch-action: none; } /* a pinch that starts here must not zoom the page */
+.label { transform-origin: 50% 100%; }
+#loading { background: #c3b8f2; }
+#puzzle { background: #cbbff5; }
+.label.tiny { font-size: 15px; padding: 0 9px; border-radius: 11px; }
+.big, .small { text-wrap: balance; }
+
+/* How warm an egg is. */
+.bar { height: 16px; width: 100%; border: 2px solid var(--ink); border-radius: 9px; background: #e6dcef; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffd23d, #ff8a2e 60%, #e8483f); }
+#warm { flex: none; width: 34%; }
+#warm:empty { display: none; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.warmer { display: grid; gap: 5px; margin: 0 0 4px; font-size: 18px; }
+.warmer b { font: 700 24px/1.1 'Baloo 2', sans-serif; color: #b8431c; }
+.pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.pair.even { grid-template-columns: 1fr 1fr; }
+.three { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 9px; }
+.body .big { min-height: 54px; }
+
+.trail-board { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); width: min(100cqw, calc(100cqh * .75), 480px); aspect-ratio: 6 / 8; border: var(--line); border-radius: 22px; background: var(--paper); touch-action: none; cursor: pointer; container-type: inline-size; }
+.strings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.strings polyline { fill: none; stroke-width: .2; stroke-linecap: round; stroke-linejoin: round; }
+.strings .got { stroke: #8fd8d6; } .strings .gold { stroke: #ffc93d; } .strings .on { stroke: #b9a4f2; }
+.strings .clue { stroke: #e8563f; stroke-width: .07; stroke-dasharray: .02 .15; }
+.gem { position: relative; place-self: center; display: grid; place-items: center; width: 78%; aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; font-weight: 700; font-size: 8cqw; line-height: 1; pointer-events: none; }
+.gem.got { background: #8fd8d6; } .gem.gold { background: #ffc93d; }
+.gem.hinted { border: 3px dashed #e8563f; }
+.gem.on { background: #b9a4f2; } .gem.last { border: 3px solid var(--ink); }
+.typing { min-height: 40px; font-size: 28px; }
+
+.sparks { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 30px; font-size: 17px; line-height: 1.2; }
+.sparks span { display: flex; gap: 5px; flex: none; }
+.spark, .lantern { width: 22px; height: 24px; border: 2px solid var(--ink); background: #fff; }
+.spark { border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; height: 26px; }
+.spark.lit { background: #ff8a3c; }
+.lantern { border-radius: 8px; } .lantern.lit { background: #ffd23d; box-shadow: 0 0 0 3px #ffefb0; }
+.lantern:not(.lit) { background: #8d84a0; }
+
+.treasures { flex: 1; min-height: 0; max-height: 560px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.treasure { container-type: inline-size; padding: 0; border: var(--line); border-radius: 15px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font-weight: 700; }
+.treasure span { font-size: min(24px, calc(130cqw / var(--n))); }
+.treasure.on { background: #6b4fc0; color: #fff; transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.hoard { grid-column: 1 / -1; display: grid; align-content: center; text-align: center; padding: 4px 8px; border: var(--line); border-radius: 15px; line-height: 1.2; font-size: 17px; }
+.hoard b { font: 700 21px/1.15 'Baloo 2', sans-serif; }
+.h0 { background: #ffd86b; } .h1 { background: #a5e3b8; } .h2 { background: #a9d5fb; } .h3 { background: #f3b4dc; }
+
+.newest .tile { animation: flip .45s ease-out backwards; animation-delay: calc(var(--i) * 90ms); }
+@keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
+
+.brood { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; margin-top: 12px; }
+.kid { display: grid; align-content: start; justify-items: center; padding: 6px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.2 'Baloo 2', sans-serif; text-align: center; overflow-wrap: anywhere; }
+.kid img { display: block; width: 76px; height: 76px; object-fit: contain; }
+.brood.pickone { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 42dvh; overflow-y: auto; }
+.kid .with { padding: 0 7px; border-radius: 8px; background: var(--sun); font-weight: 700; }
+.loved { display: block; font-style: normal; font-weight: 700; color: var(--leaf); }
+.answers:empty { display: none; }
+.answers .second { background: var(--paper); }
+button.kid { cursor: pointer; color: inherit; }
+.kid small { font: 400 14px/1.15 'Atkinson Hyperlegible', sans-serif; }
+.brood.grew { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; max-height: 38dvh; overflow-y: auto; margin-bottom: 10px; }
+.brood.grew img { width: 52px; height: 52px; }
+.kid.rare { background: #bfe6f5; } .kid.epic { background: #e2c4ff; } .kid.legendary { background: #ffe08a; }
+.kid .bar { width: 88%; height: 13px; margin: 3px 0 2px; }
+.kid.nesting { box-shadow: 0 0 0 4px var(--sun); }
+.kid.legend { grid-column: 1 / -1; padding: 10px; }
+.shadow img { width: 190px; height: 190px; filter: brightness(0) drop-shadow(0 0 9px #ff9a2e); }
+.quest, .perfect { margin: 6px 0 0; padding: 0; list-style: none; font: 400 17px/1.35 'Atkinson Hyperlegible', sans-serif; text-align: left; }
+.quest li::before { content: '○ '; } .quest .did::before { content: '✓ '; } .quest .did { color: var(--leaf); font-weight: 700; }
+#sheet h3 small { font: 400 16px/1 'Atkinson Hyperlegible', sans-serif; }
+.cavern { padding: 10px; border-radius: 20px; background: #3c3350; } .cavern .brood { margin-top: 0; }
+.coats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.coat { display: grid; justify-items: center; padding: 4px; border: 2px solid var(--ink); border-radius: 15px; background: #fff; }
+.coat img { width: 78px; height: 78px; object-fit: contain; }
+.coat.on { background: var(--sun); border-width: 3px; font-weight: 700; }
+.options.tall { display: grid; grid-template-columns: 1fr 1fr; }
+.options.tall .option { min-height: 56px; font-size: 17px; }
+.fine { font-size: 16px; margin-top: 6px; }
+#talk .face { padding: 6px; }
+#talk h3 { font-size: 20px; margin: 10px 0 7px; }
+#talk .answer { text-align: center; margin-top: 10px; }
+#sheet { width: min(calc(100vw - 24px), 560px); }
+
+@media (max-height: 640px) { .typing { min-height: 32px; font-size: 24px; } .sparks { min-height: 24px; font-size: 15px; } }
+/* On its side a phone is too short for the boards, so it asks to be turned. The puzzle waits. */
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+  .playing #puzzle::after { content: 'Turn your phone upright to play'; position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #cbbff5; font: 700 28px/1.2 'Baloo 2', sans-serif; }
+}
+.to-home { width: 100%; margin-top: 16px; white-space: normal; }
+#talk .steps { font-size: 19px; line-height: 1.3; }
+
+/* The Fibbing Dragon */
+.tellers { display: grid; gap: 7px; flex: none; }
+.teller { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; text-align: left; font-size: 16px; line-height: 1.22; }
+.teller .teller-id { flex: none; display: grid; justify-items: center; width: 54px; }
+.teller img { width: 42px; height: 40px; object-fit: contain; }
+.teller b { font: 700 16px/1.05 'Baloo 2', sans-serif; }
+.teller .says { flex: 1; } .teller .says > span { display: block; }
+.teller .says > span + span { margin-top: 3px; padding-top: 3px; border-top: 1px dashed #b9a9c4; }
+.teller .badge { position: absolute; right: 8px; top: -14px; padding: 1px 9px; border-radius: 9px; font: 700 15px/1.2 'Baloo 2', sans-serif; color: #fff; background: #b8322b; }
+.teller .badge.true { background: var(--leaf); }
+.teller.fibber { background: #ffdcd3; border-color: #b8322b; box-shadow: 0 0 0 2px #b8322b; }
+.teller .mark { font-weight: 700; color: var(--leaf); } .teller .mark.no { color: #b8322b; }
+.fibbing { overflow-y: auto; margin: -4px -4px -6px; padding: 14px 4px 6px; }
+.fibbing > * { flex-shrink: 0; }
+.fibbing > .board16 { flex-shrink: 1; }
+.board16 { max-height: 300px; min-height: 176px; gap: 7px; }
+.board16.twelve { grid-template-rows: repeat(3, minmax(0, 1fr)); max-height: 240px; }
+.treasure.gone { background: #e3d9ec; color: #6d5f7d; border-color: #9d8fae; box-shadow: none; text-decoration: line-through; }
+.treasure.gone.on { background: #8d7bc4; color: #fff; }
+.treasure.missed { opacity: .55; }
+.treasure.gold { background: #ffd23d; color: var(--ink); box-shadow: 0 0 0 4px #ffefb0, 0 3px 0 var(--ink); }
+.fib-buttons { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; }
+.fib-buttons.end { grid-template-columns: 1fr; }
+.verdict { justify-content: flex-start; font-size: 16px; min-height: 40px; }
+/* In a phone's browser there is less height, and the button already says what to do next. */
+@media (max-height: 720px) {
+  #puzzle:has(.fibbing) .asks { display: none; }
+  #puzzle:has(.fibbing) h1 { font-size: 18px; }
+  .fibbing { gap: 7px; } .board16 { min-height: 168px; gap: 5px; }
+  .board16.twelve { min-height: 124px; }
+}
+@media (max-height: 660px) {
+  .teller { font-size: 15px; line-height: 1.12; padding-block: 2px; } .teller img { height: 32px; }
+  .fibbing { gap: 5px; } .board16 { min-height: 152px; gap: 4px; } .verdict { font-size: 15px; line-height: 1.15; } .fib-buttons .big, .fib-buttons .small { min-height: 46px; padding-block: 4px; }
+}
+
+/* Dragon Chess */
+.chess .fit { place-items: center; }
+.chess-board { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; border: var(--line); border-radius: 12px; overflow: hidden; background: #f6ecd6; touch-action: none; }
+.chess-squares { position: absolute; inset: 0; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); touch-action: none; }
+.sq { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 0; background: #f6ecd6; color: #6d5a94; touch-action: none; }
+.sq.dark { background: #b39ddf; color: #35264d; }
+.sq.moved { background: #ffe58a; } .sq.dark.moved { background: #f0c95a; }
+.sq.from, .sq.dark.from { background: #7fd3a8; }
+.sq.hinted, .sq.dark.hinted { background: #ffb93b; box-shadow: inset 0 0 0 3px #b8322b; }
+.sq.wrong, .sq.dark.wrong { background: #f58f7c; }
+.sq.check { background: radial-gradient(circle, #ff5a4a 20%, #ff9d8a 75%); }
+.sq.go::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: #1f8265; }
+.sq.go.take::after { inset: 5%; background: none; border: 4px solid #1f8265; }
+.sq i { position: absolute; left: 2px; top: 2px; font: 700 11px/1 'Atkinson Hyperlegible', sans-serif; } .sq i + i { left: auto; top: auto; right: 2px; bottom: 1px; }
+.chess-army { position: absolute; inset: 0; pointer-events: none; }
+.man { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transition: transform .28s ease-out; }
+.man svg { display: block; width: 100%; height: 100%; }
+.man.held { z-index: 2; transition: none; filter: drop-shadow(0 5px 4px #35264d66); }
+.spark.half { background: linear-gradient(0deg, #ffd9a8 55%, #fff 55%); }
+/* What Rook says has room of its own, always the same, so the board never jumps. */
+#puzzle:has(.chess) .asks { display: none; }
+.chess-says { flex: none; height: 138px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 17px; background: #fff; overflow-y: auto; }
+.chess-says div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chess-says b { font-size: 18px; line-height: 1.2; } .chess-says p { margin: 5px 0 0; font-size: 17px; line-height: 1.25; }
+.chess-says .sparks { flex: none; gap: 3px; min-height: 0; } .chess-says .spark { width: 14px; height: 17px; }
+.chess-buttons { display: grid; gap: 9px; } .chess-buttons.two, .chess-buttons:has(.small) { grid-template-columns: auto minmax(0, 1fr); }
+.sq.marked { box-shadow: inset 0 0 0 4px #b8322b; }
+@media (max-height: 640px) { .chess-says { height: 112px; padding-block: 5px; } .chess-says b { font-size: 17px; } .chess-says p { margin-top: 2px; font-size: 15px; line-height: 1.2; } }
+@media (prefers-reduced-motion: reduce) { .man { transition: none; } }
+
+/* Boss battles */
+.label.boss { background: #b8322b; color: #fff; }
+.pick.boss { width: 100%; margin-bottom: 10px; background: #ffdcd3; border-color: #b8322b; }
+.hearts { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 2px 0 10px; }
+.hearts i { width: 26px; height: 24px; background: #cfc3da; clip-path: path('M13 23 C4 16 0 12 0 7 C0 3 3 0 7 0 C10 0 12 2 13 4 C14 2 16 0 19 0 C23 0 26 3 26 7 C26 12 22 16 13 23Z'); }
+.hearts .full { background: #e0383f; }
+.rules { margin: 0 0 8px; padding: 0 0 0 20px; font-size: 17px; line-height: 1.3; text-align: left; }
+#talk .cheats { padding: 7px 10px; border-radius: 13px; background: #ffdcd3; font-size: 17px; line-height: 1.3; text-align: left; }
+.rounds { display: grid; gap: 6px; }
+.round { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--sun); color: inherit; text-align: left; font-size: 15px; line-height: 1.15; }
+.round b { flex: none; font: 700 18px/1.1 'Baloo 2', sans-serif; }
+.round span { text-align: right; } .round em { display: block; font-style: normal; color: #8f1f1a; font-weight: 700; } .round em.loved { color: #14543f; }
+.round.did { background: #e6dcef; border-color: #9d8fae; color: #5d4f6e; }
+/* On a short screen the list of rounds is taller than the card: tighten it, and let it scroll with the portrait inside. */
+@media (max-height: 700px) { #talk:has(.rounds) { overflow-y: auto; } #talk:has(.rounds) .face { width: 72px; height: 72px; margin-top: 0; } #talk:has(.rounds) p { font-size: 17px; line-height: 1.3; margin-bottom: 7px; } .rounds { gap: 5px; } .round { min-height: 44px; } }
+
+/* Powers of the full-grown dragons */
+.crew { display: flex; gap: 8px; margin: 0 -8px; padding: 5px 8px 9px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; }
+.crew .mate { flex: none; display: grid; justify-items: center; align-content: start; width: 86px; padding: 4px 3px; border: 2px solid var(--ink); border-radius: 16px; background: var(--sky); font: 700 16px/1.15 'Baloo 2', sans-serif; overflow-wrap: anywhere; }
+.crew img { display: block; width: 62px; height: 62px; object-fit: contain; pointer-events: none; }
+.crew .mate.rare { background: #bfe6f5; } .crew .mate.epic { background: #e2c4ff; } .crew .mate.legendary { background: #ffe08a; }
+.crew .mate.on { box-shadow: 0 0 0 4px var(--sun); }
+.crew .mate:disabled { opacity: .5; }
+.crew small { font: 400 14px/1.1 'Atkinson Hyperlegible', sans-serif; }
+#talk .power { margin: 4px 0 8px; padding: 7px 11px; border-radius: 14px; background: #fff0c4; font-size: 17px; line-height: 1.3; }
+#talk .crew + .power { min-height: 60px; display: block; }
+.helper { flex: none; width: 52px; height: 48px; padding: 0; background: #ffe08a; animation: ready 2.4s ease-in-out infinite; }
+#puzzle header:has(.helper) { gap: 6px; } #puzzle header:has(.helper) h1 { font-size: 17px; } #puzzle header:has(.helper) .small:not(.helper) { padding-inline: 10px; min-width: 0; }
+.helper img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.helper.spent { opacity: .5; animation: none; filter: grayscale(.6); }
+@keyframes ready { 50% { box-shadow: 0 0 0 4px #ff9a2e88; } }
+.unleash { position: fixed; z-index: 8; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; background: radial-gradient(circle, #fff3b8 0, #ffd23dcc 25%, transparent 62%); animation: unleash 1.5s ease-out both; }
+.unleash img { width: min(74vw, 330px); }
+.unleash b { padding: 2px 18px; border: var(--line); border-radius: 18px; background: var(--paper); font: 700 32px/1.25 'Baloo 2', sans-serif; }
+@keyframes unleash { 0% { opacity: 0; transform: scale(.35) rotate(-9deg); } 18% { opacity: 1; transform: scale(1.1); } 30%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.3); } }
+.gem.bloom { background: #ffc3dd; border: 3px solid #e85d9b; } .gem.end { background: #ffe58a; border: 3px solid #c98a00; }
+.gem.bloom.on, .gem.end.on { background: #b9a4f2; }
+.treasure.bloom0:not(.on) { background: #ffc3dd; } .treasure.bloom1:not(.on) { background: #bdeccd; }
+.treasure.struck:not(.on) { background: #ffe04f; }
+.treasure.scent:not(.on) { background: #ffe58a; box-shadow: 0 0 0 3px #ffb93b, 0 3px 0 var(--ink); }
+@media (prefers-reduced-motion: reduce) { .helper { animation: none; } .unleash { animation-name: fade; } @keyframes fade { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } } }
+/* A dragon can give extra guesses, and every row has to fit. */
+.rows { --cell: min(calc((100cqw - 30px) / var(--cols)), calc((100cqh - 4px) / var(--rows) - 6px), 58px); }
+
+/* The locked places */
+.label.locked { background: #e3dcea; }
+.label.locked::before { content: ''; display: inline-block; width: 11px; height: 14px; margin-right: 6px; background: var(--ink); clip-path: polygon(0 45%, 18% 45%, 18% 14%, 34% 0, 66% 0, 82% 14%, 82% 45%, 100% 45%, 100% 100%, 0 100%); }
+.seals { display: grid; grid-auto-flow: column; justify-content: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.seals li { width: 46px; height: 46px; border: 3px dashed #9d8fae; border-radius: 50%; font-size: 0; }
+.seals .did { border: 3px solid var(--ink); background: radial-gradient(circle, #fff3b8 15%, #ffc93d 60%); }
+#talk details { margin-top: 12px; } #talk summary { font-weight: 700; cursor: pointer; }
+.pick.secret { background: #e3dcea; } .pick.secret img { background: #cbbff5; }
+
+/* The Drowned Book */
+#puzzle:has(.library) { background: #bfe3ee; }
+#puzzle:has(.library) .asks { min-height: 44px; padding-block: 4px; } #puzzle:has(.library) .goal { text-align: center; }
+.dried { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ink { display: flex; align-items: center; gap: 1px; min-height: 31px; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper); font-size: 17px; line-height: 1; }
+.ink b { padding: 2px 1.5px; border-radius: 4px; } .gold { background: #ffc93d; } .ink .gold { padding-inline: 3px; box-shadow: 0 0 0 1px var(--ink); }
+.ink.wet { min-width: 31px; justify-content: center; background: #7cc4de; border-style: dashed; font-weight: 700; } .ink.wet.now { background: var(--sun); border-style: solid; }
+.soggy { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 8px; padding: 10px 16px; border: var(--line); border-radius: 20px; background: var(--paper); text-align: center; font-size: 21px; line-height: 1.3; }
+.sea { color: #11607d; font-weight: 700; } .plainly { padding: 5px 10px; border-radius: 11px; background: #d3eef7; font-size: 18px; }
+.solved { font: 700 38px/1.1 'Baloo 2', sans-serif; }
+.coins { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 12px 0 16px; }
+.coin { width: 56px; height: 56px; border: var(--line); border-radius: 50%; background: #ffc93d; box-shadow: var(--drop); font-size: 28px; font-weight: 700; } .coin:disabled { background: #cfe7ef; color: #7d9aa6; box-shadow: none; }
+.library .rows { flex: none; align-self: center; --cell: min(calc((100vw - 60px) / var(--cols) - 6px), 46px); }
+.tile.golden { box-shadow: 0 0 0 3px #ffc93d; }
+@media (max-height: 640px) {
+  #puzzle:has(.library) .asks { display: none; } .soggy { font-size: 18px; line-height: 1.22; padding: 6px 12px; gap: 5px; } .plainly { font-size: 16px; padding-block: 3px; } .library .rows { --cell: 36px; }
+  .library .key { height: 44px; } .library .big { min-height: 44px; padding-block: 4px; } .ink { min-height: 27px; font-size: 15px; padding-inline: 4px; } .ink.wet { min-width: 27px; }
+}
+
+/* The story */
+.trio.four { grid-template-columns: 1fr 1.3fr 1.1fr 1fr; gap: 7px; } .trio.four .small { padding-inline: 0; font-size: min(18px, 4.7vw); }
+#talk.tale p, .entry p { font-size: 19px; line-height: 1.36; text-align: left; white-space: pre-line; }
+.rhyme { white-space: pre-line; padding: 12px 14px; border-radius: 16px; background: var(--sky); font-style: italic; font-size: min(17px, 4.3vw); }
+.runes { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.rune { display: grid; place-items: center; width: 44px; height: 50px; border: 2px solid var(--ink); border-radius: 13px; background: #ffe08a; box-shadow: 0 3px 0 var(--ink); font: 700 28px/1 'Baloo 2', sans-serif; }
+.rune.none { background: #e6dcef; color: #8d84a0; box-shadow: none; }
+#talk .who { max-height: none; }
+.guess { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .guess .answer { text-transform: uppercase; } .guess > p { grid-column: 1 / -1; margin: 0; }
+#talk #word { text-transform: uppercase; }
+.entry { margin-top: 8px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; padding: 4px 12px 4px 6px; }
+.entry summary { display: flex; align-items: center; gap: 9px; cursor: pointer; font: 700 19px/1.15 'Baloo 2', sans-serif; list-style: none; } .entry summary::-webkit-details-marker { display: none; }
+.entry summary::after { content: '+'; margin-left: auto; font-size: 25px; } .entry[open] summary::after { content: '–'; }
+.entry img { width: 50px; height: 50px; object-fit: contain; }
+.entry p { margin: 9px 6px; }
+.pick.claim { padding: 11px 14px; font-size: 18px; }
+@media (max-height: 640px) { #talk.tale p { font-size: 17px; line-height: 1.3; } }
+
+.seals.named { gap: 6px; grid-auto-columns: minmax(0, 1fr); } .seals.named li { width: auto; height: auto; border: 0; background: none; font: 700 13px/1.1 'Baloo 2', sans-serif; text-align: center; }
+.seals.named li::before { content: ''; display: block; width: 38px; height: 38px; margin: 0 auto 4px; border: 3px dashed #9d8fae; border-radius: 50%; } .seals.named .did::before { border: 3px solid var(--ink); background: radial-gradient(circle, #e9feff 15%, #5fe0ea 65%); }
+
+/* The Rune Doors */
+#puzzle:has(.vault) { background: #8f87ac; } #puzzle:has(.vault) .asks { display: none; } #puzzle:has(.vault) .what { color: #fff; }
+.carvings { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 7px; }
+.carving { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 9px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 13px; background: #ded8ea; font-weight: 700; font-size: 17px; line-height: 1.15; }
+.carving.off { background: #ffc2b3; border-color: #b8322b; }
+.runed { display: flex; }
+.glyph { display: grid; justify-items: center; width: 20px; padding: 1px 0; border: 0; border-radius: 5px; background: none; color: #4b2f8f; }
+.glyph svg { width: 14px; height: 19px; } .glyph i { font: 700 15px/1.05 'Atkinson Hyperlegible', sans-serif; color: var(--ink); }
+.glyph.sure i { color: #176b50; } .glyph.same { background: #ffdf8a; } .glyph.here { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); }
+.low { flex: none; display: grid; gap: 9px; }
+.lintel { display: flex; justify-content: space-between; margin-bottom: -6px; padding: 0 4px; color: #fff; font: 700 14px/1 'Baloo 2', sans-serif; }
+.sockets, .gems { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.sockets { padding: 6px; border: var(--line); border-radius: 17px; background: #4c4467; }
+.socket, .gemstone { container-type: inline-size; display: grid; align-content: center; justify-items: center; gap: 2px; height: 58px; padding: 2px 0; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
+.socket { background: #322b49; border: 2px dashed #9d93bd; } .socket.full { background: #fff; border: 2px solid var(--ink); } .socket.sure { background: #c9efd9; }
+.socket svg, .gemstone svg { width: 32px; height: 27px; } .socket b, .gemstone b { font: 700 min(14px, calc(140cqw / var(--n))) / 1.1 'Atkinson Hyperlegible', sans-serif; }
+.gemstone.on { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); } .gemstone:disabled { opacity: .28; }
+.hooray { padding: 14px; color: #fff; text-align: center; font: 700 24px/1.1 'Baloo 2', sans-serif; }
+@media (max-height: 640px) { .vault .key { height: 42px; } .vault .big { min-height: 44px; padding-block: 4px; } .socket, .gemstone { height: 50px; } .carvings { gap: 5px; } .carving { padding-block: 3px; } .low { gap: 6px; } }
+
+/* Sky Paths */
+#puzzle:has(.skyward) { background: linear-gradient(#8fc4f5, #cfeaff 70%, #ffe3ec); } #puzzle:has(.skyward) .asks { display: none; }
+.plan { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; } .plan li:nth-child(3):last-child { grid-column: 1 / -1; }
+.plan li { padding: 3px 8px 2px; border: 2px dashed #7f9cc4; border-radius: 12px; background: #ffffff99; text-align: center; line-height: 1.1; }
+.plan small { display: block; font-size: 14px; } .plan b { font-size: 19px; letter-spacing: 1.5px; }
+.plan .now { border: 2px solid var(--ink); background: var(--sun); } .plan .flown { border: 2px solid var(--ink); background: #c9efd9; }
+.heaven { --u: min(calc(100cqw / 5.5), calc((100cqh - 46px) / (var(--rows) * .86 + .5)), 84px); position: relative; width: calc(var(--u) * 5.5); height: calc(var(--u) * (var(--rows) * .86 + .5)); margin-top: 42px; touch-action: none; cursor: pointer; }
+.heaven > svg { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * (var(--rows) * .86 + .14)); overflow: visible; pointer-events: none; }
+.heaven polyline { fill: none; stroke: #f79ac0; stroke-width: .3; stroke-linecap: round; stroke-linejoin: round; }
+.high-castle { position: absolute; left: 0; right: 0; top: -32px; height: 32px; display: grid; place-items: center; background: #f28bb0; border: 2px solid var(--ink); font: 700 17px/1 'Baloo 2', sans-serif; color: #fff; letter-spacing: 3px; border-radius: 5px 5px 14px 14px; }
+.high-castle::before, .high-castle::after { content: ''; position: absolute; bottom: -2px; width: 26px; height: 46px; border: 2px solid var(--ink); border-radius: 13px 13px 6px 6px; background: #fdf6ff; } .high-castle::before { left: 10px; } .high-castle::after { right: 10px; }
+.puff { position: absolute; left: calc(var(--u) * (var(--x) - .5)); top: calc(var(--u) * (var(--y) - .5)); width: var(--u); height: var(--u); display: grid; place-items: center; padding: 0; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M10 32a8 8 0 0 1-2-15.500a8 8 0 0 1 8-9a9 9 0 0 1 15 4a7.500 7.500 0 0 1 2 14a7 7 0 0 1-7 6.500z' fill='%23fff' fill-opacity='.72'/%3E%3C/svg%3E") center / 100%; font-size: calc(var(--u) * .4); font-weight: 700; color: #6b7698; touch-action: none; pointer-events: none; }
+.puff span { position: relative; z-index: 1; }
+.puff.near, .puff.on { color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M10 32a8 8 0 0 1-2-15.500a8 8 0 0 1 8-9a9 9 0 0 1 15 4a7.500 7.500 0 0 1 2 14a7 7 0 0 1-7 6.500z' fill='%23fff' stroke='%2335264d' stroke-width='1.600'/%3E%3C/svg%3E"); }
+.puff.on { background-image: none; } .puff.on::before, .puff.done::before { content: ''; position: absolute; inset: 17%; border-radius: 50%; background: var(--sun); border: 2px solid var(--ink); }
+.puff.done { background-image: none; color: var(--ink); } .puff.done::before { background: #c9efd9; }
+.puff.begin { filter: drop-shadow(0 0 5px #ff8a2e) drop-shadow(0 0 5px #ff8a2e); }
+.starry { position: absolute; z-index: 2; right: 5%; top: 2%; font: 400 calc(var(--u) * .36)/1 sans-serif; color: #ffc21a; -webkit-text-stroke: 1.2px #35264d; }
+.flyer { --y: 0; --x: 0; position: absolute; z-index: 3; left: 0; top: 0; width: calc(var(--u) * .88); height: calc(var(--u) * .88); object-fit: contain; transform: translate(calc(var(--u) * (var(--x) - .44)), calc(var(--u) * (var(--y) - .5))); transition: transform .22s ease-out; pointer-events: none; filter: drop-shadow(0 3px 2px #35264d44); }
+.skyward .pair { flex: none; }
+
+/* Only in the test version. */
+#test { position: fixed; z-index: 7; left: 0; top: 42%; padding: 10px 8px; border: var(--line); border-left: 0; border-radius: 0 14px 14px 0; background: #e8563f; color: #fff; font-weight: 700; font-size: 16px; writing-mode: vertical-rl; }
+.watching #test { visibility: hidden; }
+/* In a puzzle it sits above everything, so it never covers a letter. */
+.playing #test { left: 50%; top: 0; transform: translateX(-50%); writing-mode: horizontal-tb; padding: 1px 18px 2px; border: var(--line); border-top: 0; border-radius: 0 0 12px 12px; font-size: 14px; line-height: 18px; }
+.playing #puzzle { padding-top: calc(28px + env(safe-area-inset-top)); }
