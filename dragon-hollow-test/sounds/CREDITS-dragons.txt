@@ -1,0 +1,8 @@
+All recordings in this folder are CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Taken from the npm package game-sound-effects 0.2.6, then filtered, trimmed and leveled.
+
+roar, growl, wing, fire, crack    OpenGameArt contributors (https://opengameart.org)
+coins                             Kenney, "RPG Audio" (https://kenney.nl)
+drip, match                       Freesound contributors, through the FSD50K dataset
+
+The crystal notes, flame breath and dragon voices are not recordings. dragons/js/roars.js makes them as the game runs.
